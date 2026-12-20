@@ -44,6 +44,16 @@ const LOCAL_EVENTS = [
         reward: { xp: 250, credits: 450 }
     },
     {
+        id: "redline",
+        name: "REDLINE",
+        tag: "TOP SPEED",
+        description: "Reach 220 km/h at least once during the event race.",
+        objective: "Push your machine to 220 km/h. Use a straight, a boost marker, or a Turbo Cell.",
+        metric: "maxSpeedKmh",
+        target: 220,
+        reward: { xp: 150, credits: 300 }
+    },
+    {
         id: "king-of-the-track",
         name: "KING OF THE TRACK",
         tag: "CHAMPIONSHIP",
@@ -62,9 +72,10 @@ function evaluateLocalEvent(eventId, metrics = {}, referenceLap = Infinity) {
     if (eventId === "pb-breaker") {
         const bestLap = Number(metrics.bestLapTime);
         if (!Number.isFinite(bestLap) || bestLap <= 0) return false;
+        if (Number(metrics.cleanLaps) < 1) return false;
         return Number.isFinite(referenceLap) && referenceLap > 0
             ? bestLap <= referenceLap * 0.98
-            : Number(metrics.cleanLaps) > 0;
+            : true;
     }
     if (eventId === "king-of-the-track") return Number(metrics.position) === 1;
     return Number(metrics[event.metric]) >= event.target;
@@ -139,7 +150,7 @@ class LocalEventManager {
         const complete = current >= target;
         const text = eventId === "king-of-the-track"
             ? (complete ? "1ST PLACE SECURED" : "1ST PLACE REQUIRED")
-            : `${Math.floor(current).toLocaleString()} / ${target.toLocaleString()} ${eventId === "clean-apex" ? "CLEAN LAPS" : eventId === "sideways-pro" ? "PTS" : "HITS"}`;
+            : `${Math.floor(current).toLocaleString()} / ${target.toLocaleString()} ${eventId === "clean-apex" ? "CLEAN LAPS" : eventId === "sideways-pro" ? "PTS" : eventId === "redline" ? "KM/H" : "HITS"}`;
         return { text, percent: Math.min(100, (current / target) * 100), complete };
     }
 
