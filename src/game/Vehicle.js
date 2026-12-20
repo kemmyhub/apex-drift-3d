@@ -354,7 +354,7 @@ class Vehicle {
             this.boostTimer = 0;
         }
 
-        update(dt, input, allVehicles, raceActive, raceClock, sound) {
+        update(dt, input, allVehicles, raceActive, raceClock, sound, freeDrive = false) {
             if (this.isRemote) {
                 // Smoothly interpolate remote multiplayer car
                 if (this.remoteTargetPos) {
@@ -373,7 +373,7 @@ class Vehicle {
             let steer = 0;
             let drift = false;
 
-            if (raceActive && !this.finished) {
+            if ((raceActive || freeDrive) && !this.finished) {
                 if (this.isPlayer) {
                     throttle = (input.up ? 1 : 0) - (input.down ? 1 : 0);
                     steer = (input.left ? 1 : 0) - (input.right ? 1 : 0);
