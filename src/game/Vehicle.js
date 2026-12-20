@@ -354,7 +354,7 @@ class Vehicle {
             this.boostTimer = 0;
         }
 
-        update(dt, input, allVehicles, raceActive, raceClock, sound) {
+        update(dt, input, allVehicles, raceActive, raceClock, sound, freeDrive = false) {
             if (this.isRemote) {
                 // Smoothly interpolate remote multiplayer car
                 if (this.remoteTargetPos) {
@@ -373,7 +373,7 @@ class Vehicle {
             let steer = 0;
             let drift = false;
 
-            if (raceActive && !this.finished) {
+            if ((raceActive || freeDrive) && !this.finished) {
                 if (this.isPlayer) {
                     throttle = (input.up ? 1 : 0) - (input.down ? 1 : 0);
                     steer = (input.left ? 1 : 0) - (input.right ? 1 : 0);
@@ -453,7 +453,7 @@ class Vehicle {
             this.visualPitch = THREE.MathUtils.lerp(this.visualPitch || 0, targetPitch, Math.min(1, dt * 5));
 
             // Track Boundary Collision & Boost Pad Detection
-            this.handleTrackCollisions(sound);
+            this.handleTrackCollisions(sound, dt);
 
             // Lap & Checkpoint Progression
             if (raceActive && !this.finished) {
@@ -502,7 +502,7 @@ class Vehicle {
             return { throttle, steer, drift };
         }
 
-        handleTrackCollisions(sound) {
+        handleTrackCollisions(sound, dt) {
             const info = this.track.getClosestTrackInfo(this.position);
             // The car's body and tyres need clearance from the painted road edge.
             const maxLateral = Math.max(1.25, this.track.roadWidth / 2 - 1.55);
@@ -607,7 +607,7 @@ class Vehicle {
                     this.scene.add(mark);
                     this.skidMarks.push(mark);
                 });
-                while (this.skidMarks.length > 100) {
+                while (this.skidMarks.length > 48) {
                     const old = this.skidMarks.shift();
                     this.scene.remove(old);
                     old.material.dispose();
