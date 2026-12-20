@@ -56,7 +56,10 @@ export function resolveVehicleCollisions(vehicles, onPlayerImpact = null, minimu
             if ((first.isPlayer || second.isPlayer) && impulseMagnitude > 1e-3) {
                 const player = first.isPlayer ? first : second;
                 const other = first.isPlayer ? second : first;
-                player.collisionCount = (player.collisionCount || 0) + 1;
+                if ((player.collisionCooldown || 0) <= 0) {
+                    player.collisionCount = (player.collisionCount || 0) + 1;
+                    player.collisionCooldown = 0.7;
+                }
                 impacts.push({ player, other, impulse: impulseMagnitude });
                 onPlayerImpact?.(player, other, impulseMagnitude);
             }
