@@ -1462,3 +1462,21 @@ body.boosting::after {
 @media (prefers-reduced-motion: reduce) {
   #ui-main-menu, #ui-race-hud, .career-modal, .pause-modal { scroll-behavior: auto; }
 }
+
+
+/* Free-drive mode controls and launch emphasis */
+#btn-free-drive {
+  min-height: 68px;
+  border: 1px solid rgba(117, 235, 255, .42);
+  background: linear-gradient(105deg, #087c91, #1268a6 58%, #3d54bb);
+  box-shadow: 0 12px 32px rgba(18, 151, 190, .22), inset 0 1px 0 rgba(255,255,255,.2);
+}
+#btn-free-drive:hover { filter: brightness(1.13); transform: translateY(-2px); }
+#hud-free-drive { z-index: 5; text-shadow: 0 2px 18px rgba(0,0,0,.8); }
+#free-drive-tools { z-index: 6; }
+#free-drive-tools button { backdrop-filter: blur(14px); }
+@media(max-width:640px) {
+  #hud-free-drive { top: 60px; }
+  #free-drive-tools { top: 98px; }
+  #free-drive-tools button { padding: 8px 10px; font-size: 8px; }
+}
