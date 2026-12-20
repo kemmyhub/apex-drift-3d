@@ -1,9 +1,13 @@
 # APEX DRIFT 3D
 
-**APEX DRIFT 3D is a browser-based 3D arcade racer built with Three.js.** Pick a machine and livery, tune its performance, then race AI rivals or chase your best lap across selectable circuits. A dramatic garage interface, responsive race HUD, nitro and drift systems, and persistent driver progression give the game a high-energy motorsport feel.
+**APEX DRIFT 3D is an original browser-based festival racer built with Three.js.** Choose a car and livery, tune its performance, then race AI rivals or chase your best lap across coastal, alpine and desert circuits. The visual direction is inspired by modern open-road racing festivals, with a cinematic golden-hour atmosphere, more sculpted vehicle models, textured circuits, trackside infrastructure, drift smoke and a speed-sensitive chase camera. It remains a lightweight WebGL arcade game, not a full-scale AAA open-world simulation.
 
 ## Features
 
+- **Festival racing presentation:** Original golden-hour sky, atmospheric lighting, detailed trackside environments, a custom festival garage, and a cleaner race HUD.
+- **Reworked 3D vehicles:** Sculpted body profiles, glass cabins, wheel assemblies, spoilers, lights and paint materials for the three original cars.
+- **Circuit detail:** Procedural asphalt grain, dedicated shoulders, correctly placed kerbs, edge lines, guardrails, overhead gantry, festival signage and themed scenery.
+- **Improved driving feel:** Revised steering and drift response, a more composed chase camera, tyre smoke, persistent skid marks, and AI corner-speed decisions.
 - **3D arcade racing:** Drive with keyboard controls or on-screen touch controls on supported mobile layouts.
 - **Three selectable cars:** Each vehicle has its own speed, acceleration, handling, and body style.
 - **Paint and upgrades:** Choose a livery and spend race credits on per-car engine, handling, and nitro upgrades.
@@ -29,6 +33,10 @@ Most profile progress, upgrades, settings, and records are saved in the browser 
 | Nitro | Shift | NITRO |
 | Reset car | R | — |
 | Pause / resume | P / Esc | Pause button |
+
+## Visual and technical scope
+
+The game uses procedural Three.js geometry and materials so its environments stay lightweight and can run without downloading large licensed asset packs. It does not include a seamless open world, licensed real-world cars, photogrammetry, or the production scale of a commercial AAA racing title. The target is a more polished and responsive browser racing experience while retaining the existing static-site deployment.
 
 ## Run locally
 
