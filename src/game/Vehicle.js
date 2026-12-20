@@ -46,6 +46,7 @@ class Vehicle {
             this.finishTime = 0;
             this.currentLapStart = 0;
             this.bestLapTime = Infinity;
+            this.bestCleanLapTime = Infinity;
 
             // AI Navigation
             this.aiTargetT = 0.03;
@@ -264,6 +265,7 @@ class Vehicle {
             this.cleanLaps = 0;
             this.lapCollisionBaseline = 0;
             this.collisionCooldown = 0;
+            this.bestCleanLapTime = Infinity;
             this.weapon = null;
             this.shieldTimer = 0;
             this.stunTimer = 0;
@@ -463,7 +465,11 @@ class Vehicle {
                 if (this.nextCheckpoint === 1) {
                     // Completed full circuit lap!
                     const lapDuration = raceClock - this.currentLapStart;
-                    if ((this.collisionCount || 0) === (this.lapCollisionBaseline || 0)) this.cleanLaps = (this.cleanLaps || 0) + 1;
+                    const cleanLap = (this.collisionCount || 0) === (this.lapCollisionBaseline || 0);
+                    if (cleanLap) {
+                        this.cleanLaps = (this.cleanLaps || 0) + 1;
+                        if (lapDuration > 4 && lapDuration < this.bestCleanLapTime) this.bestCleanLapTime = lapDuration;
+                    }
                     this.lapCollisionBaseline = this.collisionCount || 0;
                     if (lapDuration > 4 && lapDuration < this.bestLapTime) {
                         this.bestLapTime = lapDuration;
