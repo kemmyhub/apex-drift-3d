@@ -319,6 +319,12 @@ class ApexDriftApp {
             const startEventButton = document.getElementById("btn-start-event");
             if (startEventButton) startEventButton.onclick = () => { this.sound.init(); this.startRace("EV"); };
 
+            // Free-drive camera and weather controls
+            const cameraModeButton = document.getElementById('btn-camera-mode');
+            if (cameraModeButton) cameraModeButton.onclick = () => this.cycleCameraMode();
+            const weatherModeButton = document.getElementById('btn-weather-mode');
+            if (weatherModeButton) weatherModeButton.onclick = () => this.cycleWeatherMode();
+
             // Graphics quality selector
             document.getElementById('btn-quality').onclick = () => this.cycleGraphicsMode();
 
