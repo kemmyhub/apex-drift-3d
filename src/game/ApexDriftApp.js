@@ -6,7 +6,7 @@ import { MultiplayerManager } from "../network/MultiplayerManager.js";
 import { ProfileManager } from "./ProfileManager.js";
 import { UpgradeManager, UPGRADE_TYPES } from "./UpgradeManager.js";
 import { AchievementManager } from "./AchievementManager.js";
-import { LocalEventManager, LOCAL_EVENTS } from "./LocalEventManager.js";
+import { LocalEventManager } from "./LocalEventManager.js";
 import { TRACK_CATALOG, getTrackConfig } from "./TrackCatalog.js";
 import { PowerUpManager } from "./PowerUpManager.js";
 import { getLocalStorageItem, setLocalStorageItem } from "../utils/storage.js";
@@ -422,10 +422,11 @@ class ApexDriftApp {
             const progressBar = document.getElementById("hud-event-progress-bar");
             const sorted = [...this.vehicles].sort((a, b) => b.totalProgress - a.totalProgress);
             const metrics = {
-                bestLapTime: this.playerVehicle.bestLapTime,
+                bestLapTime: this.playerVehicle.bestCleanLapTime,
                 cleanLaps: this.playerVehicle.cleanLaps || 0,
                 driftPoints: this.playerVehicle.driftScore || 0,
                 hitsLanded: this.playerVehicle.hitsLanded || 0,
+                maxSpeedKmh: this.playerVehicle.maxSpeedKmh || 0,
                 position: sorted.indexOf(this.playerVehicle) + 1
             };
             const progress = this.localEvents.progress(event.id, metrics, this.eventReferenceLap);
@@ -907,7 +908,7 @@ class ApexDriftApp {
                 eventResult = this.localEvents.complete({
                     position: playerPosition || sorted.length,
                     driftPoints: this.playerVehicle.driftScore || 0,
-                    bestLapTime: this.playerVehicle.bestLapTime,
+                    bestLapTime: this.playerVehicle.bestCleanLapTime,
                     cleanLaps: this.playerVehicle.cleanLaps || 0,
                     hitsLanded: this.playerVehicle.hitsLanded || 0,
                     maxSpeedKmh: this.playerVehicle.maxSpeedKmh || 0
