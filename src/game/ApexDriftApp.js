@@ -878,6 +878,7 @@ class ApexDriftApp {
 
             this.refreshBestLapBadge();
             this.refreshProfileUI();
+            this.renderLocalEvents();
             this.buildPreviewShowcase();
             document.getElementById('btn-start-sp')?.focus?.();
         }
