@@ -29,6 +29,12 @@ class Vehicle {
             this.shieldTimer = 0;
             this.stunTimer = 0;
             this.driftScore = 0;
+            this.hitsLanded = 0;
+            this.maxSpeedKmh = 0;
+            this.collisionCount = 0;
+            this.cleanLaps = 0;
+            this.lapCollisionBaseline = 0;
+            this.collisionCooldown = 0;
             this.visualRoll = 0;
 
             // Race Progress State
@@ -252,6 +258,12 @@ class Vehicle {
             this.totalProgress = - (0.015 + row * 0.018);
             this.finished = false;
             this.boostTimer = 0;
+            this.hitsLanded = 0;
+            this.maxSpeedKmh = 0;
+            this.collisionCount = 0;
+            this.cleanLaps = 0;
+            this.lapCollisionBaseline = 0;
+            this.collisionCooldown = 0;
             this.weapon = null;
             this.shieldTimer = 0;
             this.stunTimer = 0;
@@ -312,6 +324,8 @@ class Vehicle {
                 drift = false;
             }
 
+            if (this.collisionCooldown > 0) this.collisionCooldown = Math.max(0, this.collisionCooldown - dt);
+
             // Boost timer countdown
             if (this.boostTimer > 0) {
                 this.boostTimer = Math.max(0, this.boostTimer - dt);
@@ -335,6 +349,7 @@ class Vehicle {
                 maxReverseSpeed: 18,
                 boostMultiplier
             });
+            if (this.isPlayer) this.maxSpeedKmh = Math.max(this.maxSpeedKmh || 0, Math.round(Math.abs(this.speed) * 2.85));
 
             // Steering & Arcade Drift Dynamics
             this.isDrifting = drift && Math.abs(this.speed) > 24 && Math.abs(steer) > 0.1;
@@ -419,7 +434,13 @@ class Vehicle {
                 }
                 const forward = new THREE.Vector3(Math.sin(this.heading), 0, Math.cos(this.heading));
                 this.speed = this.velocity.dot(forward);
-                if (this.isPlayer && penetration > 0.2 && Math.abs(outwardSpeed) > 8) sound.playBump();
+                if (this.isPlayer && penetration > 0.2 && Math.abs(outwardSpeed) > 8) {
+                    if (this.collisionCooldown <= 0) {
+                        this.collisionCount = (this.collisionCount || 0) + 1;
+                        this.collisionCooldown = 0.7;
+                    }
+                    sound.playBump();
+                }
             }
 
             // Boost pad trigger
@@ -442,6 +463,8 @@ class Vehicle {
                 if (this.nextCheckpoint === 1) {
                     // Completed full circuit lap!
                     const lapDuration = raceClock - this.currentLapStart;
+                    if ((this.collisionCount || 0) === (this.lapCollisionBaseline || 0)) this.cleanLaps = (this.cleanLaps || 0) + 1;
+                    this.lapCollisionBaseline = this.collisionCount || 0;
                     if (lapDuration > 4 && lapDuration < this.bestLapTime) {
                         this.bestLapTime = lapDuration;
                     }
