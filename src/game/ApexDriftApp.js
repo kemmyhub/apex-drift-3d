@@ -72,51 +72,97 @@ class ApexDriftApp {
         }
 
         initThree() {
-            this.canvas = document.getElementById('game-canvas');
-            this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
-            this.renderer.setSize(window.innerWidth, window.innerHeight);
-            this.graphicsModes = ['ULTRA', 'HIGH', 'PERFORMANCE'];
-            this.graphicsMode = getLocalStorageItem('apex_graphics') || (window.matchMedia('(max-width: 768px)').matches ? 'HIGH' : 'ULTRA');
-            if (!this.graphicsModes.includes(this.graphicsMode)) this.graphicsMode = 'ULTRA';
+            this.canvas = document.getElementById("game-canvas");
+            this.renderer = new THREE.WebGLRenderer({
+                canvas: this.canvas,
+                antialias: true,
+                powerPreference: "high-performance",
+                alpha: false
+            });
+            this.graphicsModes = ["ULTRA", "HIGH", "PERFORMANCE"];
+            this.graphicsMode = getLocalStorageItem("apex_graphics") ||
+                (window.matchMedia("(max-width: 768px)").matches ? "HIGH" : "ULTRA");
+            if (!this.graphicsModes.includes(this.graphicsMode)) this.graphicsMode = "ULTRA";
             this.renderer.outputEncoding = THREE.sRGBEncoding;
             this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            this.renderer.toneMappingExposure = 1.18;
+            this.renderer.toneMappingExposure = 1.28;
+            this.renderer.physicallyCorrectLights = true;
             this.renderer.shadowMap.enabled = true;
             this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             this.applyGraphicsMode();
 
             this.scene = new THREE.Scene();
-            this.scene.background = new THREE.Color(0x0c192c);
-            this.scene.fog = new THREE.FogExp2(0x0c192c, 0.0022);
+            this.scene.background = new THREE.Color(0x7894a1);
+            this.scene.fog = new THREE.FogExp2(0x9aabb0, 0.0008);
 
-            this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 950);
+            const skyCanvas = document.createElement("canvas");
+            skyCanvas.width = 1024;
+            skyCanvas.height = 512;
+            const skyContext = skyCanvas.getContext("2d");
+            const skyGradient = skyContext.createLinearGradient(0, 0, 0, 512);
+            skyGradient.addColorStop(0, "#142c49");
+            skyGradient.addColorStop(0.38, "#527d91");
+            skyGradient.addColorStop(0.68, "#e6a879");
+            skyGradient.addColorStop(0.82, "#eac9a3");
+            skyGradient.addColorStop(1, "#a7b9b0");
+            skyContext.fillStyle = skyGradient;
+            skyContext.fillRect(0, 0, 1024, 512);
+            const sunGlow = skyContext.createRadialGradient(730, 330, 8, 730, 330, 190);
+            sunGlow.addColorStop(0, "rgba(255,244,208,.92)");
+            sunGlow.addColorStop(0.18, "rgba(255,218,167,.42)");
+            sunGlow.addColorStop(1, "rgba(255,191,145,0)");
+            skyContext.fillStyle = sunGlow;
+            skyContext.fillRect(500, 100, 460, 430);
+            for (let i = 0; i < 34; i++) {
+                const x = (i * 173) % 1180 - 80;
+                const y = 80 + ((i * 67) % 150);
+                const cloudWidth = 55 + (i % 6) * 24;
+                const cloud = skyContext.createRadialGradient(x, y, 4, x, y, cloudWidth);
+                cloud.addColorStop(0, "rgba(255,239,220,.18)");
+                cloud.addColorStop(1, "rgba(255,239,220,0)");
+                skyContext.fillStyle = cloud;
+                skyContext.fillRect(x - cloudWidth, y - cloudWidth * 0.55, cloudWidth * 2, cloudWidth * 1.1);
+            }
+            const skyTexture = new THREE.CanvasTexture(skyCanvas);
+            skyTexture.encoding = THREE.sRGBEncoding;
+            this.skyDome = new THREE.Mesh(
+                new THREE.SphereGeometry(1650, 48, 32),
+                new THREE.MeshBasicMaterial({ map: skyTexture, side: THREE.BackSide, depthWrite: false, toneMapped: false })
+            );
+            this.scene.add(this.skyDome);
+
+            this.camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.25, 2400);
             this.cameraRaycaster = new THREE.Raycaster();
-            this.camera.position.set(0, 12, 22);
+            this.camera.position.set(0, 7, 16);
+            this.cameraLookTarget = new THREE.Vector3();
 
-            // Studio + Golden Hour Daylight Lighting
-            const hemi = new THREE.HemisphereLight(0xbae6fd, 0x1e293b, 0.85);
-            this.scene.add(hemi);
+            const hemisphere = new THREE.HemisphereLight(0xd9efff, 0x34433f, 1.12);
+            this.scene.add(hemisphere);
 
-            const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.25);
-            dirLight.position.set(120, 180, 90);
-            dirLight.castShadow = true;
-            dirLight.shadow.mapSize.width = 2048;
-            dirLight.shadow.mapSize.height = 2048;
-            dirLight.shadow.camera.near = 10;
-            dirLight.shadow.camera.far = 650;
-            const d = 290;
-            dirLight.shadow.camera.left = -d;
-            dirLight.shadow.camera.right = d;
-            dirLight.shadow.camera.top = d;
-            dirLight.shadow.camera.bottom = -d;
-            this.scene.add(dirLight);
+            const ambient = new THREE.AmbientLight(0x99abc0, 0.24);
+            this.scene.add(ambient);
 
-            // Stylized Sky Dome Gradient
-            const skyGeo = new THREE.SphereGeometry(620, 24, 16);
-            const skyMat = new THREE.MeshBasicMaterial({ color: 0x172a46, side: THREE.BackSide });
-            this.scene.add(new THREE.Mesh(skyGeo, skyMat));
+            const sun = new THREE.DirectionalLight(0xffe0b4, 2.45);
+            sun.position.set(-220, 280, 165);
+            sun.castShadow = true;
+            sun.shadow.mapSize.set(2048, 2048);
+            sun.shadow.camera.near = 10;
+            sun.shadow.camera.far = 1250;
+            sun.shadow.camera.left = -590;
+            sun.shadow.camera.right = 590;
+            sun.shadow.camera.top = 590;
+            sun.shadow.camera.bottom = -590;
+            sun.shadow.bias = -0.00012;
+            sun.shadow.normalBias = 0.035;
+            sun.shadow.radius = 4;
+            this.scene.add(sun);
+            this.sunLight = sun;
 
-            window.addEventListener('resize', () => {
+            const fill = new THREE.DirectionalLight(0x83b9d8, 0.55);
+            fill.position.set(220, 95, -260);
+            this.scene.add(fill);
+
+            window.addEventListener("resize", () => {
                 this.camera.aspect = window.innerWidth / window.innerHeight;
                 this.camera.updateProjectionMatrix();
                 this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -142,6 +188,7 @@ class ApexDriftApp {
             this.scene.background.setHex(config.skyColor);
             this.scene.fog.color.setHex(config.fogColor);
             this.scene.fog.density = config.fogDensity;
+            if (this.skyDome) this.skyDome.rotation.y = trackId === "desert-run" ? 0.22 : trackId === "alpine-pass" ? -0.14 : 0;
             this.track = new RaceTrack(this.scene, trackId);
             this.powerUps = new PowerUpManager(this.scene, this.track, message => { if (message) { this.showToast(message); if (this.sound) this.sound.playPickup(); } });
             this.updateTrackBrief();
@@ -1140,56 +1187,62 @@ class ApexDriftApp {
         }
 
         updateCamera(dt) {
-            if (this.mode === 'MENU' && this.showcaseCar) {
-                // Orbiting garage showcase camera
-                const t = performance.now() * 0.00055;
-                this.camera.position.set(
-                    this.showcaseCar.position.x + Math.sin(t) * 8.5,
-                    3.8,
-                    this.showcaseCar.position.z + Math.cos(t) * 8.5
+            if (this.mode === "MENU" && this.showcaseCar) {
+                const time = performance.now() * 0.00024;
+                this.showcaseCar.heading = 0.38 + Math.sin(time * 0.38) * 0.12;
+                this.showcaseCar.syncMeshTransform(0);
+                const orbit = time + 0.3;
+                const desired = this.showcaseCar.position.clone().add(
+                    new THREE.Vector3(Math.sin(orbit) * 10.8, 5.25, Math.cos(orbit) * 12.2)
                 );
-                this.camera.lookAt(this.showcaseCar.position.x, 1.1, this.showcaseCar.position.z);
+                this.camera.position.lerp(desired, Math.min(1, dt * 2.6));
+                this.camera.lookAt(this.showcaseCar.position.x, 1.05, this.showcaseCar.position.z);
+                this.camera.rotation.z = THREE.MathUtils.lerp(this.camera.rotation.z, 0, dt * 2);
                 return;
             }
 
             if (!this.playerVehicle) return;
-            const pv = this.playerVehicle;
-
-            // Dynamic chase camera pulls back & widens FOV during boost
-            const boosting = pv.boostTimer > 0;
-            const targetFov = boosting ? 82 : (Math.abs(pv.speed) > 65 ? 68 : 62);
-            this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, dt * 6);
+            const vehicle = this.playerVehicle;
+            const speed = Math.abs(vehicle.speed);
+            const speedRatio = THREE.MathUtils.clamp(speed / Math.max(1, vehicle.carSpec.maxSpeed), 0, 1.25);
+            const boosting = vehicle.boostTimer > 0;
+            const drifting = vehicle.isDrifting;
+            const targetFov = 65 + speedRatio * 6.5 + (boosting ? 9 : 0);
+            this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, Math.min(1, dt * 3.8));
             this.camera.updateProjectionMatrix();
 
-            const chaseDist = boosting ? 11.2 : 9.2;
-            const chaseHeight = boosting ? 4.4 : 3.9;
-            const backVec = new THREE.Vector3(-Math.sin(pv.heading), 0, -Math.cos(pv.heading));
-            const desiredPos = pv.position.clone()
-                .addScaledVector(backVec, chaseDist)
+            const chaseDistance = 13.5 + speedRatio * 3.8 + (boosting ? 1.8 : 0);
+            const chaseHeight = 5.15 + speedRatio * 0.75 + (drifting ? 0.25 : 0);
+            const forward = new THREE.Vector3(Math.sin(vehicle.heading), 0, Math.cos(vehicle.heading));
+            const back = forward.clone().negate();
+            const right = new THREE.Vector3(Math.cos(vehicle.heading), 0, -Math.sin(vehicle.heading));
+            const driftCameraOffset = THREE.MathUtils.clamp((vehicle.driftAngle || 0) * 2.1, -2.2, 2.2);
+            const desiredPosition = vehicle.position.clone()
+                .addScaledVector(back, chaseDistance)
+                .addScaledVector(right, driftCameraOffset * 0.55)
                 .add(new THREE.Vector3(0, chaseHeight, 0));
+            const lookAhead = 8.5 + speedRatio * 6.5;
+            const lookTarget = vehicle.position.clone()
+                .addScaledVector(forward, lookAhead)
+                .add(new THREE.Vector3(0, 1.15, 0));
 
-            const lookTarget = pv.position.clone()
-                .addScaledVector(backVec, -6)
-                .add(new THREE.Vector3(0, 1.3, 0));
-
-            // Keep the chase camera out of grandstands, barriers and scenery.
-            // Raycast only against the current track so the car itself cannot occlude it.
             if (this.track?.group && this.cameraRaycaster) {
-                const cameraRay = desiredPos.clone().sub(lookTarget);
-                const cameraDistance = cameraRay.length();
-                if (cameraDistance > 0.01) {
-                    cameraRay.normalize();
-                    this.cameraRaycaster.set(lookTarget, cameraRay);
+                const ray = desiredPosition.clone().sub(lookTarget);
+                const distance = ray.length();
+                if (distance > 0.01) {
+                    ray.normalize();
+                    this.cameraRaycaster.set(lookTarget, ray);
                     this.cameraRaycaster.near = 0.15;
-                    this.cameraRaycaster.far = cameraDistance;
+                    this.cameraRaycaster.far = distance;
                     const obstruction = this.cameraRaycaster.intersectObject(this.track.group, true)[0];
-                    if (obstruction) {
-                        desiredPos.copy(obstruction.point).addScaledVector(cameraRay, -0.7);
-                    }
+                    if (obstruction) desiredPosition.copy(obstruction.point).addScaledVector(ray, -0.8);
                 }
             }
-            this.camera.position.lerp(desiredPos, Math.min(1, dt * 10));
+
+            this.camera.position.lerp(desiredPosition, Math.min(1, dt * (boosting ? 5.2 : 3.6)));
             this.camera.lookAt(lookTarget);
+            const targetRoll = -(vehicle.steerAngle || 0) * 0.045 - (vehicle.driftAngle || 0) * 0.035;
+            this.camera.rotation.z = THREE.MathUtils.lerp(this.camera.rotation.z, targetRoll, Math.min(1, dt * 2.8));
         }
 
         formatTime(sec) {

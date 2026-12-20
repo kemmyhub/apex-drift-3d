@@ -87,3 +87,15 @@ Implementation follows the approved `plan.md`, based on current `main` at `27d9a
 - [ ] Update README/setup information to match only verified controls, modes, install/offline behavior, performance support, and multiplayer scope.
 - [ ] Report files changed, behavior implemented, build/test results, device/browser/performance measurements, and known limitations.
 - [ ] Do not push to `main` without separate explicit confirmation; `main` pushes trigger the configured production deployment.
+
+
+## 13. Apex Festival visual and driving redesign
+
+- [x] Replace the flat track presentation with textured road surfaces, correct edge kerbs, shoulders, trackside guardrails, light structures, a start/finish gantry and original festival signage.
+- [x] Rebuild the circuit environment with a themed horizon, coastal skyline, alpine peaks, desert dunes and instanced vegetation/props.
+- [x] Replace the primitive car silhouette with sculpted original vehicle geometry, tinted glazing, detailed wheel assemblies, lighting, aero parts and metallic paint.
+- [x] Improve handling presentation with controlled lateral slip, stronger drift authority, speed-sensitive steering, suspension-style body roll/pitch, tyre smoke and persistent skid marks.
+- [x] Rework the chase camera for speed, boost, drift offset and smoother follow, and redesign the garage/HUD styling around an original motorsport festival identity.
+- [x] Improve AI corner-speed decisions using both near and far track direction.
+- [ ] Verify visual quality and actual frame rate on target desktop, tablet and mobile devices before claiming a hardware or FPS target.
+- [ ] Validate the complete build and manually test the garage, all three tracks, each car, race starts, drifting, boost, AI, podium and mobile controls.

@@ -55,6 +55,11 @@ class Vehicle {
             // Visual Effects Buffers
             this.skidMarks = [];
             this.skidTimer = 0;
+            this.smokePuffs = [];
+            this.smokeTimer = 0;
+            this.steerAngle = 0;
+            this.visualPitch = 0;
+            this.frontWheelPivots = [];
             this.boostParticles = [];
 
             this.mesh = this.createCarMesh();
@@ -63,166 +68,229 @@ class Vehicle {
 
         createCarMesh() {
             const root = new THREE.Group();
-            const paintMat = new THREE.MeshStandardMaterial({
-                color: new THREE.Color(this.colorHex),
-                metalness: 0.45,
-                roughness: 0.25
+            const paintColor = new THREE.Color(this.colorHex);
+            const paintMat = new THREE.MeshPhysicalMaterial({
+                color: paintColor,
+                metalness: 0.72,
+                roughness: 0.22,
+                clearcoat: 1,
+                clearcoatRoughness: 0.12
             });
-            const darkMat = new THREE.MeshStandardMaterial({
-                color: 0x0f172a,
-                metalness: 0.3,
-                roughness: 0.6
+            const carbonMat = new THREE.MeshStandardMaterial({ color: 0x101820, metalness: 0.68, roughness: 0.34 });
+            const trimMat = new THREE.MeshStandardMaterial({ color: 0x080e16, metalness: 0.4, roughness: 0.58 });
+            const glassMat = new THREE.MeshPhysicalMaterial({
+                color: 0x102b3d,
+                metalness: 0.5,
+                roughness: 0.13,
+                clearcoat: 1,
+                clearcoatRoughness: 0.06
             });
-            const glassMat = new THREE.MeshStandardMaterial({
-                color: 0x38bdf8,
-                metalness: 0.85,
-                roughness: 0.1
+            const accentMat = new THREE.MeshStandardMaterial({
+                color: paintColor,
+                metalness: 0.65,
+                roughness: 0.2,
+                emissive: paintColor,
+                emissiveIntensity: 0.12
             });
 
-            // Main Chassis
-            const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.68, 4.4), paintMat);
-            chassis.position.y = 0.62;
-            chassis.castShadow = true;
-            chassis.receiveShadow = true;
-            root.add(chassis);
-
-            // Sculpted Cabin
             const style = this.carSpec.bodyStyle || "coupe";
-            const cabinWidth = this.carSpec.bodyStyle === 'prototype' ? 1.5 : 1.75;
-            const cabin = new THREE.Mesh(new THREE.BoxGeometry(cabinWidth, 0.58, 2.1), glassMat);
-            cabin.position.set(0, style === "prototype" ? 1.12 : 1.18, style === "prototype" ? -0.12 : -0.15);
-            cabin.scale.set(1, style === "prototype" ? 0.82 : style === "tuner" ? 1.06 : 1, style === "prototype" ? 1.12 : 1);
+            const width = style === "prototype" ? 1.86 : style === "tuner" ? 2.08 : 1.98;
+            const length = style === "prototype" ? 4.9 : 4.65;
+
+            const footprint = new THREE.Shape();
+            footprint.moveTo(-width * 0.28, -length * 0.5);
+            footprint.quadraticCurveTo(-width * 0.45, -length * 0.43, -width * 0.47, -length * 0.27);
+            footprint.lineTo(-width * 0.5, length * 0.15);
+            footprint.quadraticCurveTo(-width * 0.48, length * 0.4, -width * 0.34, length * 0.48);
+            footprint.lineTo(width * 0.34, length * 0.48);
+            footprint.quadraticCurveTo(width * 0.48, length * 0.4, width * 0.5, length * 0.15);
+            footprint.lineTo(width * 0.47, -length * 0.27);
+            footprint.quadraticCurveTo(width * 0.45, -length * 0.43, width * 0.28, -length * 0.5);
+            footprint.closePath();
+
+            const undertray = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.34, 4.25), carbonMat);
+            undertray.position.y = 0.39;
+            root.add(undertray);
+
+            const bodyGeometry = new THREE.ExtrudeGeometry(footprint, {
+                depth: 0.58,
+                bevelEnabled: true,
+                bevelSegments: 3,
+                steps: 1,
+                bevelSize: 0.085,
+                bevelThickness: 0.075
+            });
+            bodyGeometry.rotateX(-Math.PI / 2);
+            const body = new THREE.Mesh(bodyGeometry, paintMat);
+            body.position.y = 0.46;
+            body.castShadow = true;
+            body.receiveShadow = true;
+            root.add(body);
+
+            const cabinShape = new THREE.Shape();
+            cabinShape.moveTo(-0.49, -1.28);
+            cabinShape.quadraticCurveTo(-0.53, -1.02, -0.43, -0.7);
+            cabinShape.lineTo(-0.35, 0.65);
+            cabinShape.quadraticCurveTo(-0.28, 0.95, 0, 1.04);
+            cabinShape.quadraticCurveTo(0.28, 0.95, 0.35, 0.65);
+            cabinShape.lineTo(0.43, -0.7);
+            cabinShape.quadraticCurveTo(0.53, -1.02, 0.49, -1.28);
+            cabinShape.closePath();
+            const cabinGeometry = new THREE.ExtrudeGeometry(cabinShape, {
+                depth: style === "prototype" ? 0.68 : 0.72,
+                bevelEnabled: true,
+                bevelSegments: 3,
+                steps: 1,
+                bevelSize: 0.055,
+                bevelThickness: 0.06
+            });
+            cabinGeometry.rotateX(-Math.PI / 2);
+            const cabin = new THREE.Mesh(cabinGeometry, glassMat);
+            cabin.position.y = 0.91;
             cabin.castShadow = true;
             root.add(cabin);
 
-            // Slanted front and rear glass planes break up the cabin box silhouette.
-            const glassAccent = new THREE.MeshStandardMaterial({ color: 0x071827, metalness: 0.72, roughness: 0.12, transparent: true, opacity: 0.78 });
-            const windscreen = new THREE.Mesh(new THREE.BoxGeometry(cabinWidth * 0.9, 0.055, 0.62), glassAccent);
-            windscreen.position.set(0, 1.38, 0.68);
-            windscreen.rotation.x = -0.24;
-            root.add(windscreen);
-            const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(cabinWidth * 0.86, 0.05, 0.5), glassAccent);
-            rearGlass.position.set(0, 1.38, -0.98);
-            rearGlass.rotation.x = 0.2;
-            root.add(rearGlass);
-
-            // Roof panel
-            const roof = new THREE.Mesh(new THREE.BoxGeometry(cabinWidth * 0.96, 0.08, 1.4), paintMat);
-            roof.position.set(0, 1.49, -0.2);
-            root.add(roof);
-
-            const wing = new THREE.Mesh(new THREE.BoxGeometry(style === "tuner" ? 2.55 : 2.15, style === "prototype" ? 0.08 : 0.12, style === "prototype" ? 0.34 : 0.48), darkMat);
-            wing.position.set(0, 1.24, -1.95);
-            wing.castShadow = true;
-            root.add(wing);
-
-            [-0.75, 0.75].forEach(x => {
-                const strut = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.35, 0.25), darkMat);
-                strut.position.set(x, 1.05, -1.95);
-                root.add(strut);
-            });
-
-            // Headlights & Taillights
-            const headMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-            const tailMat = new THREE.MeshBasicMaterial({ color: 0xff2a55 });
-            [-0.7, 0.7].forEach(x => {
-                const hl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.08), headMat);
-                hl.position.set(x, 0.68, 2.21);
-                root.add(hl);
-
-                const tl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.18, 0.08), tailMat);
-                tl.position.set(x, 0.72, -2.21);
-                root.add(tl);
-            });
-
-            // Full-width signature LED lighting for stronger readability at speed.
-            const frontBar = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.075, 0.06), headMat);
-            frontBar.position.set(0, 0.76, 2.23);
-            root.add(frontBar);
-            const rearBar = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.09, 0.06), tailMat);
-            rearBar.position.set(0, 0.77, -2.23);
-            root.add(rearBar);
-
-            // Sculpted aero details, vents, side skirts and front splitter
-            const trimMat = new THREE.MeshStandardMaterial({ color: 0x080d18, metalness: 0.72, roughness: 0.28 });
-            const carbonMat = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.58, roughness: 0.34 });
-            const accentMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(this.colorHex), metalness: 0.55, roughness: 0.22, emissive: new THREE.Color(this.colorHex), emissiveIntensity: 0.16 });
-
-            // Long sculpted bonnet and rear haunches give each chassis a stronger silhouette.
-            const bonnet = new THREE.Mesh(
-                new THREE.BoxGeometry(style === "prototype" ? 1.82 : 1.92, 0.2, style === "tuner" ? 1.48 : 1.7),
+            const roof = new THREE.Mesh(
+                new THREE.BoxGeometry(style === "prototype" ? 0.98 : 1.06, 0.12, 1.14),
                 paintMat
             );
-            bonnet.position.set(0, 0.91, 1.18);
+            roof.position.set(0, 1.59, -0.08);
+            roof.castShadow = true;
+            root.add(roof);
+
+            const bonnet = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.095, 1.12), paintMat);
+            bonnet.position.set(0, 1.01, 1.42);
             bonnet.castShadow = true;
             root.add(bonnet);
 
-            const rearDeck = new THREE.Mesh(
-                new THREE.BoxGeometry(style === "prototype" ? 1.9 : 2.02, 0.2, 0.78),
-                paintMat
-            );
-            rearDeck.position.set(0, 0.91, -1.68);
-            root.add(rearDeck);
+            const bonnetScoop = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.08, 0.46), carbonMat);
+            bonnetScoop.position.set(0, 1.105, 1.2);
+            root.add(bonnetScoop);
 
-            // Wide fender shoulders and low front air intakes.
+            const frontSplitter = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.11, 0.42), carbonMat);
+            frontSplitter.position.set(0, 0.35, 2.22);
+            root.add(frontSplitter);
+
+            const rearDiffuser = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.19, 0.48), carbonMat);
+            rearDiffuser.position.set(0, 0.32, -2.12);
+            root.add(rearDiffuser);
+
             [-1, 1].forEach(side => {
-                const shoulder = new THREE.Mesh(
-                    new THREE.BoxGeometry(0.22, 0.28, style === "prototype" ? 2.25 : 2.55),
-                    paintMat
-                );
-                shoulder.position.set(side * 1.02, 0.72, -0.02);
-                root.add(shoulder);
-                const intake = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.3, 0.72), trimMat);
-                intake.position.set(side * 0.78, 0.52, 2.18);
-                root.add(intake);
+                const sideSkirt = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.2, 2.72), carbonMat);
+                sideSkirt.position.set(side * 1.02, 0.39, -0.02);
+                root.add(sideSkirt);
+
+                const sillAccent = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.055, 2.45), accentMat);
+                sillAccent.position.set(side * 1.09, 0.51, -0.02);
+                root.add(sillAccent);
+
+                const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.13, 0.24), paintMat);
+                mirror.position.set(side * 0.94, 1.17, 0.42);
+                root.add(mirror);
             });
 
-            // Rear diffuser fins and a front splitter accent.
-            for (let fin = -1; fin <= 1; fin++) {
-                const diffuserFin = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.22, 0.62), carbonMat);
-                diffuserFin.position.set(fin * 0.48, 0.27, -2.18);
-                root.add(diffuserFin);
-            }
-            const bonnetStripe = new THREE.Mesh(
-                new THREE.BoxGeometry(style === "prototype" ? 0.16 : 0.1, 0.025, 1.22),
-                accentMat
-            );
-            bonnetStripe.position.set(0, 1.02, 1.18);
-            root.add(bonnetStripe);
+            const headlightMat = new THREE.MeshBasicMaterial({ color: 0xf4f7ef });
+            const tailLightMat = new THREE.MeshBasicMaterial({ color: 0xff394f });
+            [-0.68, 0.68].forEach(x => {
+                const headlight = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.13, 0.07), headlightMat);
+                headlight.position.set(x, 0.76, 2.275);
+                root.add(headlight);
+                const tail = new THREE.Mesh(new THREE.BoxGeometry(0.57, 0.12, 0.07), tailLightMat);
+                tail.position.set(x, 0.78, -2.29);
+                root.add(tail);
+            });
 
-            // Rear Spoiler Wing
-            const splitter = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.12, 0.62), carbonMat); splitter.position.set(0, 0.36, 2.12); root.add(splitter);
-            const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.16, 0.55), carbonMat); diffuser.position.set(0, 0.34, -2.12); root.add(diffuser);
-            [-1, 1].forEach(side => { const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 2.55), trimMat); skirt.position.set(side * 1.03, 0.37, -0.05); root.add(skirt); const sill = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.055, 2.35), accentMat); sill.position.set(side * 1.115, 0.48, -0.05); root.add(sill); });
-            [-0.48, 0.48].forEach(x => { const vent = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.035, 0.72), trimMat); vent.position.set(x, 0.98, 1.18); root.add(vent); const rearVent = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.035, 0.48), carbonMat); rearVent.position.set(x, 0.98, -1.52); root.add(rearVent); });
+            const frontIntake = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.22, 0.06), trimMat);
+            frontIntake.position.set(0, 0.63, 2.285);
+            root.add(frontIntake);
+            const frontAccent = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.045, 0.055), accentMat);
+            frontAccent.position.set(0, 0.52, 2.25);
+            root.add(frontAccent);
 
-            // 4 Wheels
+            const rearWing = new THREE.Group();
+            const wingBlade = new THREE.Mesh(new THREE.BoxGeometry(style === "tuner" ? 2.5 : 2.2, 0.11, 0.48), carbonMat);
+            wingBlade.position.y = 0.32;
+            rearWing.add(wingBlade);
+            [-0.72, 0.72].forEach(x => {
+                const support = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.35, 0.12), carbonMat);
+                support.position.set(x, 0.13, 0);
+                rearWing.add(support);
+            });
+            rearWing.position.set(0, 1.12, -2.02);
+            root.add(rearWing);
+
+            const wheelGeometry = new THREE.CylinderGeometry(0.43, 0.43, 0.34, 28);
+            wheelGeometry.rotateZ(Math.PI / 2);
+            const tireMaterial = new THREE.MeshStandardMaterial({ color: 0x101216, roughness: 0.98, metalness: 0.02 });
+            const rimGeometry = new THREE.CylinderGeometry(0.265, 0.265, 0.355, 24);
+            rimGeometry.rotateZ(Math.PI / 2);
+            const rimMaterial = new THREE.MeshStandardMaterial({ color: 0xb8c4ca, metalness: 0.92, roughness: 0.2 });
+            const spokeGeometry = new THREE.BoxGeometry(0.045, 0.29, 0.045);
+            const discGeometry = new THREE.CylinderGeometry(0.19, 0.19, 0.055, 20);
+            discGeometry.rotateZ(Math.PI / 2);
+            const discMaterial = new THREE.MeshStandardMaterial({ color: 0x606a73, metalness: 0.86, roughness: 0.33 });
+
             this.wheels = [];
-            const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.34, 14);
-            wheelGeo.rotateZ(Math.PI / 2);
+            this.frontWheelPivots = [];
             const wheelPositions = [
-                [-1.12, 0.42, 1.35],
-                [1.12, 0.42, 1.35],
-                [-1.12, 0.42, -1.35],
-                [1.12, 0.42, -1.35]
+                [-1.05, 0.45, 1.38],
+                [1.05, 0.45, 1.38],
+                [-1.05, 0.45, -1.38],
+                [1.05, 0.45, -1.38]
             ];
-            wheelPositions.forEach(p => {
-                const w = new THREE.Mesh(wheelGeo, darkMat); w.position.set(p[0], p[1], p[2]); w.castShadow = true; root.add(w);
-                const rimGeo = new THREE.CylinderGeometry(0.245, 0.245, 0.355, 16); rimGeo.rotateZ(Math.PI / 2);
-                const rim = new THREE.Mesh(rimGeo, new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.92, roughness: 0.2 })); rim.position.copy(w.position); root.add(rim);
-                const hubGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.37, 12); hubGeo.rotateZ(Math.PI / 2);
-                const hub = new THREE.Mesh(hubGeo, accentMat); hub.position.copy(w.position); root.add(hub);
-                this.wheels.push(w);
+            wheelPositions.forEach((position, index) => {
+                const pivot = new THREE.Group();
+                pivot.position.set(position[0], position[1], position[2]);
+                root.add(pivot);
+                const tire = new THREE.Mesh(wheelGeometry, tireMaterial);
+                tire.castShadow = true;
+                pivot.add(tire);
+                const rim = new THREE.Mesh(rimGeometry, rimMaterial);
+                pivot.add(rim);
+                const disc = new THREE.Mesh(discGeometry, discMaterial);
+                pivot.add(disc);
+                for (let spoke = 0; spoke < 6; spoke++) {
+                    const bar = new THREE.Mesh(spokeGeometry, rimMaterial);
+                    bar.position.x = 0.19;
+                    bar.rotation.x = (spoke / 6) * Math.PI;
+                    pivot.add(bar);
+                    const farBar = bar.clone();
+                    farBar.position.x = -0.19;
+                    pivot.add(farBar);
+                }
+                const hub = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), accentMat);
+                hub.position.x = 0.19;
+                pivot.add(hub);
+                const farHub = hub.clone();
+                farHub.position.x = -0.19;
+                pivot.add(farHub);
+
+                const arch = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.46, 0.07, 7, 28),
+                    carbonMat
+                );
+                arch.rotation.y = Math.PI / 2;
+                arch.position.copy(pivot.position);
+                root.add(arch);
+                this.wheels.push(tire);
+                if (index < 2) this.frontWheelPivots.push(pivot);
             });
 
-            // Twin Exhaust Flame Cones (visible when boosting)
+            const exhaustMaterial = new THREE.MeshStandardMaterial({ color: 0x79858c, metalness: 0.9, roughness: 0.25 });
+            [-0.48, 0.48].forEach(x => {
+                const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.28, 12), exhaustMaterial);
+                exhaust.rotation.x = Math.PI / 2;
+                exhaust.position.set(x, 0.48, -2.27);
+                root.add(exhaust);
+            });
+
             this.flameMeshes = [];
-            const flameGeo = new THREE.ConeGeometry(0.18, 1.1, 8);
-            flameGeo.rotateX(-Math.PI / 2);
-            const flameMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-            [-0.45, 0.45].forEach(x => {
-                const flame = new THREE.Mesh(flameGeo, flameMat);
-                flame.position.set(x, 0.48, -2.75);
+            const flameGeometry = new THREE.ConeGeometry(0.13, 0.9, 8);
+            flameGeometry.rotateX(-Math.PI / 2);
+            const flameMaterial = new THREE.MeshBasicMaterial({ color: 0x8cecff, transparent: true, opacity: 0.88 });
+            [-0.48, 0.48].forEach(x => {
+                const flame = new THREE.Mesh(flameGeometry, flameMaterial);
+                flame.position.set(x, 0.48, -2.62);
                 flame.visible = false;
                 root.add(flame);
                 this.flameMeshes.push(flame);
@@ -237,6 +305,8 @@ class Vehicle {
             this.shieldMesh.visible = false;
             root.add(this.shieldMesh);
 
+            this.skidGeometry = new THREE.PlaneGeometry(0.3, 0.78);
+            this.smokeGeometry = new THREE.SphereGeometry(0.24, 7, 6);
             return root;
         }
 
@@ -353,30 +423,34 @@ class Vehicle {
             });
             if (this.isPlayer) this.maxSpeedKmh = Math.max(this.maxSpeedKmh || 0, Math.round(Math.abs(this.speed) * 2.85));
 
-            // Steering & Arcade Drift Dynamics
-            this.isDrifting = drift && Math.abs(this.speed) > 24 && Math.abs(steer) > 0.1;
-            const speedTurnFactor = THREE.MathUtils.clamp(Math.abs(this.speed) / 22, 0, 1);
+            // Speed-sensitive steering, tyre grip and a controllable rear slip angle.
+            this.isDrifting = drift && Math.abs(this.speed) > 22 && Math.abs(steer) > 0.08;
+            const speedTurnFactor = THREE.MathUtils.clamp(Math.abs(this.speed) / Math.max(1, this.carSpec.maxSpeed), 0, 1);
             const reverseSign = this.speed >= -0.5 ? 1 : -1;
+            const steeringResponse = getSteeringRate(this.speed, this.carSpec.turnRate, this.isDrifting);
+            this.steerAngle = THREE.MathUtils.lerp(this.steerAngle || 0, steer * (this.isDrifting ? 0.52 : 0.34), Math.min(1, dt * 9));
+            this.heading += steer * steeringResponse * reverseSign * (this.isDrifting ? 1.08 : 0.92) * dt;
 
-            this.heading += steer * getSteeringRate(this.speed, this.carSpec.turnRate, this.isDrifting) * reverseSign * dt;
-
-            // Lateral grip vs drift slide
             const forward = new THREE.Vector3(Math.sin(this.heading), 0, Math.cos(this.heading));
             const right = new THREE.Vector3(Math.cos(this.heading), 0, -Math.sin(this.heading));
             const lateral = this.velocity.dot(right);
             const lateralRetention = getLateralRetention(this.isDrifting, this.carSpec.grip, dt);
-            const lateralAcceleration = steer * Math.abs(this.speed) * (this.isDrifting ? 0.42 : 0.13);
-            const nextLateral = lateral * lateralRetention + lateralAcceleration * dt;
-            const nextLongitudinal = this.speed;
-            this.velocity.copy(forward).multiplyScalar(nextLongitudinal).addScaledVector(right, nextLateral);
-
-            // Apply velocity with inertia, grip and a controllable drift angle
+            const driftAuthority = this.isDrifting ? 0.72 : 0.12;
+            const lateralAcceleration = steer * Math.abs(this.speed) * driftAuthority;
+            const maximumSlip = Math.max(4, Math.abs(this.speed) * (this.isDrifting ? 0.92 : 0.24));
+            const nextLateral = THREE.MathUtils.clamp(lateral * lateralRetention + lateralAcceleration * dt, -maximumSlip, maximumSlip);
+            this.velocity.copy(forward).multiplyScalar(this.speed).addScaledVector(right, nextLateral);
             this.position.addScaledVector(this.velocity, dt);
-            this.driftAngle = THREE.MathUtils.lerp(this.driftAngle || 0, Math.atan2(nextLateral, Math.max(1, Math.abs(nextLongitudinal))), Math.min(1, dt * 5));
 
-            // Visual body roll during cornering
-            const targetRoll = -steer * (this.isDrifting ? 0.18 : 0.075) * speedTurnFactor;
-            this.visualRoll = THREE.MathUtils.lerp(this.visualRoll, targetRoll, dt * 10);
+            this.driftAngle = THREE.MathUtils.lerp(
+                this.driftAngle || 0,
+                Math.atan2(nextLateral, Math.max(1, Math.abs(this.speed))),
+                Math.min(1, dt * (this.isDrifting ? 7 : 4.5))
+            );
+            const targetRoll = -steer * (this.isDrifting ? 0.2 : 0.065) * speedTurnFactor;
+            this.visualRoll = THREE.MathUtils.lerp(this.visualRoll, targetRoll, Math.min(1, dt * 7));
+            const targetPitch = throttle > 0 ? -0.035 * speedTurnFactor : throttle < 0 ? 0.055 * speedTurnFactor : 0;
+            this.visualPitch = THREE.MathUtils.lerp(this.visualPitch || 0, targetPitch, Math.min(1, dt * 5));
 
             // Track Boundary Collision & Boost Pad Detection
             this.handleTrackCollisions(sound);
@@ -393,28 +467,39 @@ class Vehicle {
 
         computeAIControls() {
             const info = this.track.getClosestTrackInfo(this.position);
-            const lookAheadDistance = THREE.MathUtils.clamp(28 + Math.abs(this.speed) * 0.65, 28, 90);
             const trackLength = this.track.length || this.track.curve.getLength();
-            const lookAheadT = (info.t + lookAheadDistance / trackLength) % 1;
-            const targetPt = this.track.curve.getPointAt(lookAheadT);
-            const tangent = this.track.curve.getTangentAt(lookAheadT).normalize();
-            const right = new THREE.Vector3(-tangent.z, 0, tangent.x);
-            targetPt.addScaledVector(right, this.aiLaneOffset);
+            const speed = Math.abs(this.speed);
+            const lookAheadDistance = THREE.MathUtils.clamp(34 + speed * 0.72, 34, 112);
+            const targetT = (info.t + lookAheadDistance / trackLength) % 1;
+            const farT = (info.t + Math.min(lookAheadDistance * 2.05, 210) / trackLength) % 1;
+            const targetPoint = this.track.curve.getPointAt(targetT);
+            const targetTangent = this.track.curve.getTangentAt(targetT).normalize();
+            const targetRight = new THREE.Vector3(-targetTangent.z, 0, targetTangent.x);
+            targetPoint.addScaledVector(targetRight, this.aiLaneOffset);
 
-            const toTarget = targetPt.clone().sub(this.position);
+            const toTarget = targetPoint.clone().sub(this.position);
             const desiredHeading = Math.atan2(toTarget.x, toTarget.z);
+            let headingError = desiredHeading - this.heading;
+            while (headingError > Math.PI) headingError -= Math.PI * 2;
+            while (headingError < -Math.PI) headingError += Math.PI * 2;
 
-            let diff = desiredHeading - this.heading;
-            while (diff > Math.PI) diff -= Math.PI * 2;
-            while (diff < -Math.PI) diff += Math.PI * 2;
+            const farTangent = this.track.curve.getTangentAt(farT).normalize();
+            const farHeading = Math.atan2(farTangent.x, farTangent.z);
+            let bendAngle = farHeading - desiredHeading;
+            while (bendAngle > Math.PI) bendAngle -= Math.PI * 2;
+            while (bendAngle < -Math.PI) bendAngle += Math.PI * 2;
 
-            const steer = THREE.MathUtils.clamp(diff * 2.4, -1, 1);
-            const sharpTurn = Math.abs(diff) > 0.42;
-            return {
-                throttle: sharpTurn ? 0.72 : 1.0,
-                steer,
-                drift: sharpTurn && this.speed > 45
-            };
+            const turnDemand = Math.max(Math.abs(headingError), Math.abs(bendAngle) * 0.78);
+            const steer = THREE.MathUtils.clamp(headingError * 2.45 + Math.sign(headingError || 1) * Math.abs(bendAngle) * 0.24, -1, 1);
+            const baseSpeed = this.carSpec.maxSpeed * this.aiSkill;
+            const cornerSpeed = baseSpeed * (1 - THREE.MathUtils.clamp(turnDemand * 0.78, 0, 0.42));
+            const speedError = cornerSpeed - speed;
+            const throttle = speedError < -6
+                ? -THREE.MathUtils.clamp((-speedError) / 28, 0.28, 1)
+                : speedError > 5 ? 1 : 0.18;
+            const drift = turnDemand > 0.29 && speed > baseSpeed * 0.46;
+
+            return { throttle, steer, drift };
         }
 
         handleTrackCollisions(sound) {
@@ -426,16 +511,19 @@ class Vehicle {
                 const side = Math.sign(lateral) || 1;
                 const corrected = info.point.clone().addScaledVector(info.right, side * maxLateral);
                 const penetration = Math.abs(lateral) - maxLateral;
-                this.position.x = corrected.x;
-                this.position.z = corrected.z;
+                const correction = THREE.MathUtils.clamp(dt * (12 + penetration * 0.8), 0.22, 0.9);
+                this.position.x = THREE.MathUtils.lerp(this.position.x, corrected.x, correction);
+                this.position.z = THREE.MathUtils.lerp(this.position.z, corrected.z, correction);
 
-                // Remove velocity into the barrier, retaining tangential motion along it.
+                // A barrier contact scrubs speed and pushes the car back into the racing line.
                 const outwardSpeed = this.velocity.dot(info.right) * side;
                 if (outwardSpeed > 0) {
-                    this.velocity.addScaledVector(info.right, -outwardSpeed * 1.12 * side);
+                    this.velocity.addScaledVector(info.right, -outwardSpeed * 1.2 * side);
+                    this.velocity.multiplyScalar(THREE.MathUtils.clamp(1 - penetration * 0.012, 0.76, 0.98));
                 }
                 const forward = new THREE.Vector3(Math.sin(this.heading), 0, Math.cos(this.heading));
                 this.speed = this.velocity.dot(forward);
+                if (penetration > 1.2) this.visualRoll = THREE.MathUtils.lerp(this.visualRoll, -side * 0.12, 0.35);
                 if (this.isPlayer && penetration > 0.2) {
                     if (this.collisionCooldown <= 0) {
                         this.collisionCount = (this.collisionCount || 0) + 1;
@@ -491,42 +579,77 @@ class Vehicle {
         }
 
         updateEffects(dt) {
-            // Boost exhaust cones
             const showBoost = this.boostTimer > 0;
-            for (const f of this.flameMeshes) {
-                f.visible = showBoost;
-                if (showBoost) {
-                    f.scale.z = 0.8 + Math.random() * 0.65;
-                }
+            for (const flame of this.flameMeshes) {
+                flame.visible = showBoost;
+                if (showBoost) flame.scale.z = 0.65 + Math.random() * 0.75;
             }
 
-            // Tire skid marks when drifting
             this.skidTimer += dt;
-            if (this.isDrifting && this.skidTimer > 0.04) {
+            if (this.isDrifting && this.skidTimer >= 0.085) {
                 this.skidTimer = 0;
                 const right = new THREE.Vector3(Math.cos(this.heading), 0, -Math.sin(this.heading));
                 const back = new THREE.Vector3(-Math.sin(this.heading), 0, -Math.cos(this.heading));
-
-                [-0.95, 0.95].forEach(side => {
-                    const markPos = this.position.clone()
+                [-0.92, 0.92].forEach(side => {
+                    const markPosition = this.position.clone()
                         .addScaledVector(right, side)
-                        .addScaledVector(back, 1.35);
-                    const mark = new THREE.Mesh(
-                        new THREE.PlaneGeometry(0.32, 0.75),
-                        new THREE.MeshBasicMaterial({ color: 0x090d16, transparent: true, opacity: 0.65 })
-                    );
-                    mark.position.set(markPos.x, 0.035, markPos.z);
+                        .addScaledVector(back, 1.4);
+                    const material = new THREE.MeshBasicMaterial({
+                        color: 0x090d12,
+                        transparent: true,
+                        opacity: 0.56,
+                        depthWrite: false
+                    });
+                    const mark = new THREE.Mesh(this.skidGeometry, material);
+                    mark.position.set(markPosition.x, 0.055, markPosition.z);
                     mark.rotation.x = -Math.PI / 2;
                     mark.rotation.z = -this.heading;
                     this.scene.add(mark);
                     this.skidMarks.push(mark);
-
-                    if (this.skidMarks.length > 90) {
-                        const old = this.skidMarks.shift();
-                        this.scene.remove(old);
-                        old.geometry.dispose();
-                    }
                 });
+                while (this.skidMarks.length > 100) {
+                    const old = this.skidMarks.shift();
+                    this.scene.remove(old);
+                    old.material.dispose();
+                }
+            }
+
+            this.smokeTimer += dt;
+            if (this.isDrifting && this.smokeTimer >= 0.12) {
+                this.smokeTimer = 0;
+                const right = new THREE.Vector3(Math.cos(this.heading), 0, -Math.sin(this.heading));
+                const back = new THREE.Vector3(-Math.sin(this.heading), 0, -Math.cos(this.heading));
+                [-0.94, 0.94].forEach(side => {
+                    const position = this.position.clone()
+                        .addScaledVector(right, side)
+                        .addScaledVector(back, 1.42);
+                    const material = new THREE.MeshBasicMaterial({
+                        color: 0xc7cbd0,
+                        transparent: true,
+                        opacity: 0.22,
+                        depthWrite: false
+                    });
+                    const puff = new THREE.Mesh(this.smokeGeometry, material);
+                    puff.position.set(position.x, 0.22, position.z);
+                    const scale = 0.45 + Math.random() * 0.24;
+                    puff.scale.setScalar(scale);
+                    this.scene.add(puff);
+                    this.smokePuffs.push({ mesh: puff, life: 0.72, duration: 0.72, scale });
+                });
+            }
+
+            for (let i = this.smokePuffs.length - 1; i >= 0; i--) {
+                const puff = this.smokePuffs[i];
+                puff.life -= dt;
+                const progress = 1 - Math.max(0, puff.life) / puff.duration;
+                puff.mesh.position.y += dt * 0.82;
+                puff.mesh.scale.setScalar(puff.scale + progress * 1.25);
+                puff.mesh.material.opacity = Math.max(0, 0.22 * (1 - progress));
+                if (puff.life <= 0) {
+                    this.scene.remove(puff.mesh);
+                    puff.mesh.material.dispose();
+                    this.smokePuffs.splice(i, 1);
+                }
             }
         }
 
@@ -534,22 +657,38 @@ class Vehicle {
             this.mesh.position.copy(this.position);
             this.mesh.rotation.y = this.heading;
             this.mesh.rotation.z = this.visualRoll;
+            this.mesh.rotation.x = this.visualPitch || 0;
             if (this.shieldMesh) this.shieldMesh.visible = this.shieldTimer > 0;
 
-            // Spin wheels
             const wheelSpin = this.speed * dt * 2.2;
-            for (const w of this.wheels) {
-                w.rotation.x += wheelSpin;
-            }
+            for (const wheel of this.wheels) wheel.rotation.x += wheelSpin;
+            for (const pivot of this.frontWheelPivots) pivot.rotation.y = this.steerAngle * 0.55;
         }
 
         dispose() {
             this.scene.remove(this.mesh);
-            for (const m of this.skidMarks) {
-                this.scene.remove(m);
-                m.geometry.dispose();
+            for (const mark of this.skidMarks) {
+                this.scene.remove(mark);
+                mark.material.dispose();
             }
+            for (const puff of this.smokePuffs) {
+                this.scene.remove(puff.mesh);
+                puff.mesh.material.dispose();
+            }
+            const geometries = new Set();
+            const materials = new Set();
+            this.mesh.traverse(object => {
+                if (object.geometry) geometries.add(object.geometry);
+                if (Array.isArray(object.material)) object.material.forEach(material => materials.add(material));
+                else if (object.material) materials.add(object.material);
+            });
+            geometries.forEach(geometry => geometry.dispose());
+            materials.forEach(material => material.dispose());
+            if (this.skidGeometry) this.skidGeometry.dispose();
+            if (this.smokeGeometry) this.smokeGeometry.dispose();
             this.skidMarks = [];
+            this.smokePuffs = [];
+            this.scene.remove(this.mesh);
         }
     }
 

@@ -945,3 +945,299 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   .local-event-card { transition:none; }
   .hud-event-track span { transition:none; }
 }
+
+
+/* APEX FESTIVAL visual redesign */
+:root {
+  --festival-ink: #07111b;
+  --festival-panel: rgba(8, 17, 27, .84);
+  --festival-line: rgba(220, 235, 239, .16);
+  --festival-lime: #eaff6b;
+  --festival-white: #f4f5ef;
+  --festival-muted: #aab8bd;
+  --festival-orange: #ffad68;
+}
+html, body {
+  background: #08131d;
+  color: var(--festival-white);
+  font-family: "Manrope", "Inter", sans-serif;
+}
+.font-racing { font-family: "Barlow Condensed", "Orbitron", sans-serif; }
+body::before {
+  opacity: .055;
+  background-size: 76px 76px;
+  background-image:
+    linear-gradient(rgba(225,242,233,.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(225,242,233,.07) 1px, transparent 1px);
+}
+#game-canvas { filter: saturate(1.08) contrast(1.025); }
+#ui-main-menu {
+  padding: clamp(16px, 2.2vw, 34px);
+  isolation: isolate;
+  overflow-y: auto;
+  background:
+    linear-gradient(90deg, rgba(4,10,17,.62), rgba(4,10,17,.12) 52%, rgba(4,10,17,.42)),
+    linear-gradient(0deg, rgba(2,8,14,.78), transparent 66%);
+}
+#ui-main-menu > .pointer-events-auto:first-child {
+  width: 100%;
+  max-width: none;
+  padding: 0 0 17px;
+  margin: 0 0 14px;
+  border-bottom: 1px solid rgba(235,245,239,.16);
+}
+#ui-main-menu > .pointer-events-auto:first-child::after { display:none; }
+#ui-main-menu h1 {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: clamp(2.6rem, 5.3vw, 5.2rem);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -.04em;
+  line-height: .88;
+  text-shadow: 0 7px 34px rgba(0,0,0,.58);
+}
+#ui-main-menu .inline-flex.rounded-full {
+  color: var(--festival-lime);
+  background: rgba(234,255,107,.1);
+  border-color: rgba(234,255,107,.28);
+  box-shadow: none;
+  letter-spacing: .2em;
+}
+#ui-main-menu > .grid {
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: space-between;
+  gap: clamp(12px, 2vw, 28px);
+  width: 100%;
+  max-width: 1540px;
+  max-height: calc(100vh - 150px);
+  margin: auto;
+}
+#ui-main-menu > .grid > .glass-panel {
+  position: relative;
+  min-height: 0;
+  max-height: calc(100vh - 150px);
+  padding: clamp(14px, 1.35vw, 22px);
+  border: 1px solid var(--festival-line);
+  border-radius: 19px;
+  background: linear-gradient(155deg, rgba(9,20,30,.9), rgba(4,11,18,.78));
+  box-shadow: 0 24px 70px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.07);
+  backdrop-filter: blur(18px) saturate(1.1);
+}
+#ui-main-menu > .grid > .glass-panel::before { display:none; }
+#ui-main-menu > .grid > .glass-panel:first-child {
+  flex: 0 1 520px;
+  width: min(36vw, 520px);
+  overflow-y: auto;
+  border-top: 2px solid rgba(234,255,107,.72);
+}
+#ui-main-menu > .grid > .glass-panel:last-child {
+  flex: 0 1 430px;
+  width: min(32vw, 430px);
+  overflow-y: auto;
+  border-top: 2px solid rgba(255,173,104,.7);
+}
+#ui-main-menu h2 {
+  color: var(--festival-lime);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 17px;
+  letter-spacing: .16em;
+  text-shadow: none;
+}
+#ui-main-menu .text-slate-400 { color: #a4b3b8; }
+#ui-main-menu .text-slate-500 { color: #7d8e94; }
+#ui-main-menu .text-sky-400, #ui-main-menu .text-cyan-300 { color: var(--festival-lime); }
+#ui-main-menu .text-emerald-400 { color: #9bd7b0; }
+#ui-main-menu .text-amber-400, #ui-main-menu .text-amber-300 { color: var(--festival-orange); }
+#car-cards { gap: 8px; margin-bottom: 13px; }
+#car-cards > button {
+  min-width: 0;
+  min-height: 100px;
+  padding: 10px;
+  border: 1px solid rgba(225,237,233,.16);
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(32,49,61,.85), rgba(7,15,23,.95));
+  box-shadow: none;
+}
+#car-cards > button[aria-pressed="true"] {
+  border-color: var(--festival-lime);
+  background: linear-gradient(145deg, rgba(76,88,57,.42), rgba(8,18,25,.96));
+  box-shadow: inset 0 0 0 1px rgba(234,255,107,.18), 0 8px 26px rgba(0,0,0,.28);
+}
+#car-cards > button::after { display:none; }
+#car-cards > button:hover {
+  transform: translateY(-3px);
+  border-color: rgba(234,255,107,.68);
+}
+.car-card-topline { color: #9eafb5; }
+.car-class-tag { color: var(--festival-lime); }
+.car-selected-mark { color: #d7e0db; }
+.car-card-stats { color:#aebbc0; }
+.car-card-stats b { color:#f6f7f1; }
+.car-silhouette { opacity: .96; filter: drop-shadow(0 5px 5px rgba(0,0,0,.34)); }
+#ui-main-menu .bg-slate-950\/60,
+#ui-main-menu .bg-slate-950\/65,
+#ui-main-menu .bg-slate-950\/70 {
+  background: rgba(2,9,15,.56);
+}
+#ui-main-menu .border-slate-800,
+#ui-main-menu .border-slate-800\/80,
+#ui-main-menu .border-slate-700\/80 {
+  border-color: rgba(210,228,225,.14);
+}
+#ui-main-menu .rounded-2xl { border-radius: 13px; }
+#ui-main-menu .rounded-3xl { border-radius: 19px; }
+#upgrade-list > * {
+  border-color: rgba(215,232,228,.13);
+  background: rgba(9,20,29,.72);
+  border-radius: 10px;
+}
+#track-select, #input-player-name {
+  color: #f5f7f2;
+  background: rgba(2,10,16,.84);
+  border-color: rgba(220,237,231,.2);
+  border-radius: 11px;
+}
+#track-brief {
+  border: 1px solid rgba(220,237,231,.12);
+  background: linear-gradient(115deg, rgba(32,51,61,.58), rgba(8,17,26,.68));
+  border-radius: 13px;
+}
+.track-brief-kicker { color: var(--festival-lime); }
+.track-brief-layout strong { font-family: "Barlow Condensed", sans-serif; letter-spacing: .06em; }
+#track-preview-map { border: 1px solid rgba(220,237,231,.14); border-radius: 10px; }
+#btn-start-sp, #btn-start-tt, #btn-open-mp, #btn-start-event {
+  min-height: 52px;
+  border-radius: 12px;
+  font-family: "Barlow Condensed", sans-serif;
+  letter-spacing: .11em;
+  box-shadow: 0 12px 24px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.14);
+}
+#btn-start-sp {
+  color: #15200c;
+  border: 1px solid rgba(240,255,193,.45);
+  background: linear-gradient(105deg, #eaff6b, #b7d94b);
+}
+#btn-start-sp:hover { filter: brightness(1.08); box-shadow: 0 0 26px rgba(234,255,107,.23); }
+#btn-start-tt {
+  color: #f1f5ef;
+  border: 1px solid rgba(219,234,227,.2);
+  background: linear-gradient(110deg, #1d3543, #10222e);
+}
+#btn-open-mp {
+  color: #f4f6f0;
+  background: linear-gradient(105deg, #344e64, #25374d);
+}
+#btn-start-event {
+  color: #14200c;
+  background: linear-gradient(105deg, #d7f060, #9bcf65);
+}
+#local-event-panel {
+  border-color: rgba(220,237,231,.12);
+  background: rgba(3,10,16,.62);
+  box-shadow: none;
+}
+.local-event-kicker { color: var(--festival-lime); }
+.local-event-card {
+  border-color: rgba(220,237,231,.14);
+  background: rgba(18,32,40,.82);
+}
+.local-event-card.is-selected {
+  border-color: var(--festival-lime);
+  background: rgba(70,82,47,.46);
+  box-shadow: none;
+}
+.local-event-tag { color: #d1e89d; }
+.local-event-brief {
+  border-color: rgba(220,237,231,.13);
+  background: rgba(1,8,14,.56);
+}
+.local-event-brief span { color: var(--festival-orange); }
+#global-controls .glass-panel {
+  color: #edf2ec;
+  border-color: rgba(228,239,233,.18);
+  background: rgba(5,13,20,.82);
+  box-shadow: 0 10px 30px rgba(0,0,0,.22);
+  backdrop-filter: blur(14px);
+}
+#btn-quality { color: var(--festival-lime); }
+#ui-race-hud { padding: clamp(13px, 2vw, 28px); }
+#ui-race-hud .glass-panel {
+  border-color: rgba(235,244,237,.22);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(6,15,23,.78), rgba(5,12,18,.62));
+  box-shadow: 0 13px 38px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.1);
+  backdrop-filter: blur(12px);
+}
+#hud-pos-box { border-left-color: var(--festival-lime); }
+#hud-speed { font-family: "Barlow Condensed", sans-serif; font-size: clamp(46px, 5vw, 68px); letter-spacing: -.03em; }
+#hud-rpm-bar { background: linear-gradient(90deg, #9ed783, #eaff6b, #ff9c62); }
+#hud-nitro-bar { background: linear-gradient(90deg, #bbf06d, #eaff6b); }
+#hud-boost-tag { color: var(--festival-lime); }
+#hud-drift-tag { color: var(--festival-orange); }
+#minimap-canvas { background: rgba(3,10,15,.74); }
+#hud-countdown { color:#f6f8f0; text-shadow:0 0 32px rgba(234,255,107,.55),0 8px 50px rgba(0,0,0,.5); }
+#hud-banner { color:#17200f; background:rgba(234,255,107,.94); }
+#hud-weapon-panel { border-color:rgba(255,255,255,.18); }
+#ui-podium, #ui-pause, #ui-mp-lobby {
+  background: rgba(3,9,14,.86);
+  backdrop-filter: blur(18px);
+}
+#ui-podium > div, #ui-pause .pause-modal, #ui-mp-lobby > div {
+  border:1px solid rgba(226,239,231,.18);
+  background:linear-gradient(145deg,rgba(15,29,39,.98),rgba(5,13,21,.98));
+  box-shadow:0 35px 100px rgba(0,0,0,.58);
+}
+#toast-box .glass-panel {
+  color:#eff6e7;
+  border-color:rgba(234,255,107,.4);
+  background:rgba(8,19,26,.94);
+}
+body.boosting #game-canvas { filter:saturate(1.35) contrast(1.08) brightness(1.03); }
+body.boosting::after {
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:3;
+  pointer-events:none;
+  background:linear-gradient(90deg,rgba(225,255,150,.07),transparent 18%,transparent 82%,rgba(225,255,150,.07));
+  box-shadow:inset 0 0 90px rgba(220,255,120,.08);
+}
+@media (max-width: 1023px) {
+  #ui-main-menu { justify-content:flex-start; gap:14px; }
+  #ui-main-menu > .grid {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    align-items:stretch !important;
+    max-height:none;
+    height:auto;
+    gap:13px;
+  }
+  #ui-main-menu > .grid > .glass-panel,
+  #ui-main-menu > .grid > .glass-panel:first-child,
+  #ui-main-menu > .grid > .glass-panel:last-child {
+    width:100%;
+    max-width:680px;
+    max-height:none;
+    margin:0 auto;
+    overflow:visible;
+  }
+  #ui-main-menu > .pointer-events-auto:first-child { margin-bottom:0; }
+}
+@media (max-width: 640px) {
+  #ui-main-menu { padding:12px; gap:12px; }
+  #ui-main-menu > .pointer-events-auto:first-child { align-items:flex-start; }
+  #ui-main-menu h1 { font-size:clamp(2.6rem,13vw,3.8rem); }
+  #ui-main-menu > .grid > .glass-panel { padding:13px; }
+  #car-cards > button { min-height:90px; padding:8px; }
+  #ui-race-hud { padding:10px; }
+  #ui-race-hud > div:first-child { gap:7px; }
+  #ui-race-hud > div:first-child .glass-panel { padding:9px 11px; }
+  #ui-race-hud > div:last-child { align-items:flex-end; gap:7px; }
+  #minimap-canvas { width:94px; height:94px; }
+  #hud-weapon-panel { padding:8px; }
+  #touch-controls { gap:5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #game-canvas, #ui-main-menu, .glass-panel, button { transition:none !important; }
+}
