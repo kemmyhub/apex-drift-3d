@@ -19,10 +19,12 @@ function withStorage(run) {
 test("local events validate lap, clean-driving, drift, combat and race-win goals", () => {
     assert.equal(evaluateLocalEvent("pb-breaker", { bestLapTime: 48, cleanLaps: 1 }, 49), true);
     assert.equal(evaluateLocalEvent("pb-breaker", { bestLapTime: 48.5, cleanLaps: 1 }, 49), false);
+    assert.equal(evaluateLocalEvent("pb-breaker", { bestLapTime: 47, cleanLaps: 0 }, 49), false);
     assert.equal(evaluateLocalEvent("pb-breaker", { bestLapTime: 50, cleanLaps: 0 }, Infinity), false);
     assert.equal(evaluateLocalEvent("clean-apex", { cleanLaps: 1 }), true);
     assert.equal(evaluateLocalEvent("sideways-pro", { driftPoints: 6500 }), true);
     assert.equal(evaluateLocalEvent("rival-breaker", { hitsLanded: 2 }), true);
+    assert.equal(evaluateLocalEvent("redline", { maxSpeedKmh: 220 }), true);
     assert.equal(evaluateLocalEvent("king-of-the-track", { position: 1 }), true);
     assert.equal(evaluateLocalEvent("king-of-the-track", { position: 2 }), false);
 });
