@@ -7,10 +7,11 @@
 - **3D arcade racing:** Drive with keyboard controls or on-screen touch controls on supported mobile layouts.
 - **Three selectable cars:** Each vehicle has its own speed, acceleration, handling, and body style.
 - **Paint and upgrades:** Choose a livery and spend race credits on per-car engine, handling, and nitro upgrades.
-- **Race modes:** Compete against three AI opponents in Single Player or set a personal record in Time Trial.
+- **Race modes:** Compete against three AI opponents in Single Player, chase a personal record in Time Trial, or take on the replayable local event ladder.
 - **Tracks:** Choose from multiple circuits and environments.
 - **Drift and nitro:** Build drift points, charge nitro, and use boost during a race.
-- **Driver progression:** Earn XP and credits, level up, track race records, and unlock achievement rewards.
+- **Local event ladder:** Replay personal-best, clean-lap, drift, combat, top-speed, and championship challenges. First-clear rewards and event completion are saved locally.
+- **Driver progression:** Earn XP and credits, level up, track race records, unlock achievements, and claim first-clear event rewards.
 - **Local room prototype:** Create or join a room for browser-context synchronization. This is a local prototype, not internet multiplayer.
 - **Installable PWA:** The game includes a web app manifest and service worker.
 - **Graphics options:** Choose a graphics preset to trade visual quality for performance.
