@@ -81,7 +81,7 @@ class ApexDriftApp {
             });
             this.graphicsModes = ["ULTRA", "HIGH", "PERFORMANCE"];
             this.graphicsMode = getLocalStorageItem("apex_graphics") ||
-                (window.matchMedia("(max-width: 768px)").matches ? "HIGH" : "ULTRA");
+                (window.matchMedia("(max-width: 768px)").matches ? "PERFORMANCE" : "HIGH");
             if (!this.graphicsModes.includes(this.graphicsMode)) this.graphicsMode = "ULTRA";
             this.renderer.outputEncoding = THREE.sRGBEncoding;
             this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -157,6 +157,7 @@ class ApexDriftApp {
             sun.shadow.radius = 4;
             this.scene.add(sun);
             this.sunLight = sun;
+            this.applyGraphicsMode();
 
             const fill = new THREE.DirectionalLight(0x83b9d8, 0.55);
             fill.position.set(220, 95, -260);
@@ -171,8 +172,22 @@ class ApexDriftApp {
 
         applyGraphicsMode() {
             if (!this.renderer) return;
-            const settings = { ULTRA: { pixelRatio: Math.min(window.devicePixelRatio, 2), shadows: true, shadowType: THREE.PCFSoftShadowMap }, HIGH: { pixelRatio: Math.min(window.devicePixelRatio, 1.5), shadows: true, shadowType: THREE.PCFShadowMap }, PERFORMANCE: { pixelRatio: 1, shadows: false, shadowType: THREE.BasicShadowMap } }[this.graphicsMode];
-            this.renderer.setPixelRatio(settings.pixelRatio); this.renderer.shadowMap.enabled = settings.shadows; this.renderer.shadowMap.type = settings.shadowType; this.renderer.setSize(window.innerWidth, window.innerHeight);
+            const settings = {
+                ULTRA: { pixelRatio: Math.min(window.devicePixelRatio, 1.75), shadows: true, shadowType: THREE.PCFSoftShadowMap, shadowMapSize: 1536 },
+                HIGH: { pixelRatio: Math.min(window.devicePixelRatio, 1.25), shadows: false, shadowType: THREE.BasicShadowMap, shadowMapSize: 0 },
+                PERFORMANCE: { pixelRatio: Math.min(window.devicePixelRatio, 1), shadows: false, shadowType: THREE.BasicShadowMap, shadowMapSize: 0 }
+            }[this.graphicsMode] || { pixelRatio: 1, shadows: false, shadowType: THREE.BasicShadowMap, shadowMapSize: 0 };
+            this.renderer.setPixelRatio(settings.pixelRatio);
+            this.renderer.shadowMap.enabled = settings.shadows;
+            this.renderer.shadowMap.type = settings.shadowType;
+            this.renderer.setSize(window.innerWidth, window.innerHeight);
+            if (this.sunLight) {
+                this.sunLight.castShadow = settings.shadows;
+                if (settings.shadows) {
+                    this.sunLight.shadow.mapSize.set(settings.shadowMapSize, settings.shadowMapSize);
+                    this.sunLight.shadow.needsUpdate = true;
+                }
+            }
             const button = document.getElementById('btn-quality'); if (button) { button.textContent = this.graphicsMode; button.setAttribute('aria-label', `Graphics quality: ${this.graphicsMode}. Activate to change graphics quality.`); }
         }
         cycleGraphicsMode() { const idx = this.graphicsModes.indexOf(this.graphicsMode); this.graphicsMode = this.graphicsModes[(idx + 1) % this.graphicsModes.length]; setLocalStorageItem('apex_graphics', this.graphicsMode); this.applyGraphicsMode(); this.showToast('Graphics set to ' + this.graphicsMode); }
