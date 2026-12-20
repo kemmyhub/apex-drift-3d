@@ -141,6 +141,19 @@
                     <div id="track-brief" class="track-brief mt-3"><div class="track-brief-layout"><div><span class="track-brief-kicker">CIRCUIT INTEL</span><strong id="track-brief-title">NEON COAST</strong><p id="track-brief-description">Fast straights, sweeping corners and a flowing coastal layout.</p><div class="track-brief-meta"><span id="track-brief-location">GRAND PRIX CIRCUIT</span><span>3 LAPS</span></div></div><canvas id="track-preview-map" width="240" height="150" role="img" aria-label="Selected circuit map preview"></canvas></div></div>
                 </div>
 
+                <section id="local-event-panel" class="local-event-panel rounded-2xl border border-cyan-400/25 bg-slate-950/75 p-3.5">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <div><span class="local-event-kicker">APEX CHALLENGE LADDER</span><h3 class="font-racing text-xs font-black text-white mt-1">LOCAL EVENTS</h3></div>
+                        <span id="local-event-clear-status" class="text-[9px] font-black tracking-wider text-cyan-200">NOT CLEARED</span>
+                    </div>
+                    <div id="local-event-list" class="local-event-list grid grid-cols-2 gap-2" aria-label="Select a local racing event"></div>
+                    <div class="local-event-brief mt-2">
+                        <div class="flex items-center justify-between gap-2"><strong id="local-event-title">PB BREAKER</strong><span id="local-event-reward">FIRST CLEAR · REWARDS</span></div>
+                        <p id="local-event-objective">Set a clean lap faster than your personal best.</p>
+                    </div>
+                    <button id="btn-start-event" type="button" class="w-full mt-2 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-racing text-[11px] font-black tracking-wider">START SELECTED EVENT</button>
+                </section>
+
                 <div class="rounded-2xl border border-slate-700/80 bg-slate-950/65 p-3.5 mb-1">
                     <div class="flex items-center justify-between gap-3">
                         <div><div class="text-[10px] uppercase tracking-[0.2em] text-slate-400 font-bold">Driver profile</div><div class="font-racing text-xl font-black text-white">LEVEL <span id="profile-level">1</span></div></div>
@@ -327,6 +340,12 @@
             <div id="hud-banner" role="status" aria-live="polite" aria-atomic="true" class="hidden px-6 py-2 rounded-full bg-amber-500/90 text-slate-950 font-racing font-black text-sm sm:text-lg tracking-widest uppercase shadow-lg">
                 FINAL LAP!
             </div>
+            <div id="hud-event-panel" class="hidden hud-event-panel glass-panel mt-3 rounded-xl px-4 py-2.5 text-center">
+                <span class="block text-[8px] font-black tracking-[.22em] text-cyan-300">ACTIVE EVENT</span>
+                <strong id="hud-event-title" class="block font-racing text-xs text-white mt-1">EVENT NAME</strong>
+                <span id="hud-event-progress" class="block text-[10px] text-slate-300 mt-1">0 / TARGET</span>
+                <div class="hud-event-track mt-2"><span id="hud-event-progress-bar"></span></div>
+            </div>
         </div>
 
         <!-- Bottom Bar: Minimap & Speedometer -->
@@ -385,6 +404,7 @@
             </h2>
 
             <div id="podium-rewards" class="mb-4"></div>
+            <div id="podium-event-result" class="hidden mb-4" aria-live="polite"></div>
             <div id="podium-achievements" class="space-y-2 mb-5"></div>
 
             <!-- Leaderboard Table -->

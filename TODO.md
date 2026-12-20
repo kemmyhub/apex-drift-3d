@@ -43,9 +43,9 @@ Implementation follows the approved `plan.md`, based on current `main` at `27d9a
 
 ## 7. Finite local event ladder
 
-- [ ] Add replayable local events built from existing tracks and systems, including at least a target-time objective, a clean-lap objective, a drift target, and an optional combat objective.
-- [ ] Show objective rules and rewards before entry, show progress/results, save completion safely, and allow replay.
-- [ ] Keep events finite and independent of accounts, network services, calendar-sensitive daily resets, monetization, or grind gates to basic play.
+- [x] Add replayable local events using existing race systems: clean personal-best lap, clean lap, drift target, successful combat hits, top speed, and championship placement.
+- [x] Show objectives and first-clear rewards before entry, show live progress and race results, save selection/completion locally, and allow replay without repeatable first-clear rewards.
+- [x] Keep events finite and independent of accounts, network services, calendar-sensitive daily resets, monetization, or grind gates to basic play.
 
 ## 8. Measured performance and low-end behavior
 

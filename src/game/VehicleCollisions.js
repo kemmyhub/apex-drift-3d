@@ -53,11 +53,17 @@ export function resolveVehicleCollisions(vehicles, onPlayerImpact = null, minimu
             }
             if (!first.isRemote) first.speed = forwardSpeed(first);
             if (!second.isRemote) second.speed = forwardSpeed(second);
-            if ((first.isPlayer || second.isPlayer) && impulseMagnitude > 1e-3) {
+            if (first.isPlayer || second.isPlayer) {
                 const player = first.isPlayer ? first : second;
                 const other = first.isPlayer ? second : first;
-                impacts.push({ player, other, impulse: impulseMagnitude });
-                onPlayerImpact?.(player, other, impulseMagnitude);
+                if ((player.collisionCooldown || 0) <= 0) {
+                    player.collisionCount = (player.collisionCount || 0) + 1;
+                    player.collisionCooldown = 0.7;
+                }
+                if (impulseMagnitude > 1e-3) {
+                    impacts.push({ player, other, impulse: impulseMagnitude });
+                    onPlayerImpact?.(player, other, impulseMagnitude);
+                }
             }
         }
     }

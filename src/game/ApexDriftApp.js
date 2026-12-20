@@ -6,6 +6,7 @@ import { MultiplayerManager } from "../network/MultiplayerManager.js";
 import { ProfileManager } from "./ProfileManager.js";
 import { UpgradeManager, UPGRADE_TYPES } from "./UpgradeManager.js";
 import { AchievementManager } from "./AchievementManager.js";
+import { LocalEventManager } from "./LocalEventManager.js";
 import { TRACK_CATALOG, getTrackConfig } from "./TrackCatalog.js";
 import { PowerUpManager } from "./PowerUpManager.js";
 import { getLocalStorageItem, setLocalStorageItem } from "../utils/storage.js";
@@ -23,6 +24,9 @@ class ApexDriftApp {
             this.profile = new ProfileManager();
             this.upgrades = new UpgradeManager(this.profile);
             this.achievements = new AchievementManager(this.profile);
+            this.localEvents = new LocalEventManager();
+            this.eventReferenceLap = Infinity;
+            this.eventResult = null;
             this.selectedCarId = CAR_MODELS[0].id;
             this.selectedColor = PAINT_COLORS[0].hex;
             this.tutorial = new TutorialManager();
@@ -247,6 +251,9 @@ class ApexDriftApp {
             trackSelect.value = this.selectedTrackId;
             this.updateTrackBrief();
             trackSelect.onchange = event => this.changeTrack(event.target.value);
+            this.renderLocalEvents();
+            const startEventButton = document.getElementById("btn-start-event");
+            if (startEventButton) startEventButton.onclick = () => { this.sound.init(); this.startRace("EV"); };
 
             // Graphics quality selector
             document.getElementById('btn-quality').onclick = () => this.cycleGraphicsMode();
@@ -363,6 +370,69 @@ class ApexDriftApp {
                     this.startRace(this.raceType);
                 }
             };
+        }
+
+
+        renderLocalEvents() {
+            const container = document.getElementById("local-event-list");
+            if (!container || !this.localEvents) return;
+            container.innerHTML = this.localEvents.all.map(event => {
+                const selected = event.id === this.localEvents.selectedId;
+                return '<button type="button" class="local-event-card ' + (selected ? "is-selected" : "") + '" data-local-event="' + event.id + '" aria-pressed="' + selected + '">' +
+                    '<span class="local-event-tag">' + event.tag + '</span><strong>' + event.name + '</strong>' +
+                    '<span class="local-event-status">' + (event.completed ? "CLEARED" : "OPEN") + '</span></button>';
+            }).join("");
+            container.querySelectorAll("[data-local-event]").forEach(button => {
+                button.onclick = () => {
+                    this.localEvents.select(button.dataset.localEvent);
+                    this.renderLocalEvents();
+                };
+            });
+            this.refreshLocalEventBrief();
+        }
+
+        refreshLocalEventBrief() {
+            const event = this.localEvents?.selected;
+            if (!event) return;
+            const title = document.getElementById("local-event-title");
+            const objective = document.getElementById("local-event-objective");
+            const reward = document.getElementById("local-event-reward");
+            const status = document.getElementById("local-event-clear-status");
+            const button = document.getElementById("btn-start-event");
+            if (title) title.textContent = event.name;
+            if (objective) {
+                objective.textContent = event.id === "pb-breaker" && Number.isFinite(this.personalBestLap)
+                    ? "Beat " + this.formatTime(this.personalBestLap * 0.98) + ". That is 2% faster than your current personal best, with a clean lap."
+                    : event.objective;
+            }
+            if (reward) reward.textContent = "FIRST CLEAR · +" + event.reward.xp + " XP · +" + event.reward.credits + " CR";
+            if (status) status.textContent = this.localEvents.isCompleted(event.id) ? "CLEARED · REPLAY ANYTIME" : "NOT CLEARED";
+            if (button) button.textContent = this.localEvents.isCompleted(event.id) ? "REPLAY SELECTED EVENT" : "START SELECTED EVENT";
+        }
+
+        updateLocalEventHUD() {
+            const panel = document.getElementById("hud-event-panel");
+            if (!panel) return;
+            const active = this.raceType === "EV" && this.mode !== "MENU" && this.mode !== "PODIUM";
+            panel.classList.toggle("hidden", !active);
+            if (!active || !this.playerVehicle) return;
+            const event = this.localEvents.selected;
+            const title = document.getElementById("hud-event-title");
+            const progressText = document.getElementById("hud-event-progress");
+            const progressBar = document.getElementById("hud-event-progress-bar");
+            const sorted = [...this.vehicles].sort((a, b) => b.totalProgress - a.totalProgress);
+            const metrics = {
+                bestLapTime: this.playerVehicle.bestCleanLapTime,
+                cleanLaps: this.playerVehicle.cleanLaps || 0,
+                driftPoints: this.playerVehicle.driftScore || 0,
+                hitsLanded: this.playerVehicle.hitsLanded || 0,
+                maxSpeedKmh: this.playerVehicle.maxSpeedKmh || 0,
+                position: sorted.indexOf(this.playerVehicle) + 1
+            };
+            const progress = this.localEvents.progress(event.id, metrics, this.eventReferenceLap);
+            if (title) title.textContent = event.name;
+            if (progressText) progressText.textContent = progress.text;
+            if (progressBar) progressBar.style.width = progress.percent + "%";
         }
 
         updateStatBars(car) {
@@ -651,6 +721,8 @@ class ApexDriftApp {
         startRace(type, mpRoster = []) {
             this.dialogFocus.closeIfOpen({ restoreFocus: false });
             this.raceType = type;
+            this.eventReferenceLap = this.personalBestLap;
+            this.eventResult = null;
             this.clearVehicles();
             if (this.powerUps) this.powerUps.dispose();
             this.powerUps = new PowerUpManager(this.scene, this.track, message => { if (message) { this.showToast(message); if (this.sound) this.sound.playPickup(); } });
@@ -692,7 +764,7 @@ class ApexDriftApp {
                 this.vehicles.push(this.playerVehicle);
 
                 // Spawn 3 AI Opponents if Single Player
-                if (type === 'SP') {
+                if (type === 'SP' || type === 'EV') {
                     const bots = [
                         { name: 'APEX_BOT', carId: 'apex', colorHex: '#ef4444', aiSkill: 0.94 },
                         { name: 'DRIFT_KAI', carId: 'drift', colorHex: '#f59e0b', aiSkill: 0.89 },
@@ -806,6 +878,7 @@ class ApexDriftApp {
 
             this.refreshBestLapBadge();
             this.refreshProfileUI();
+            this.renderLocalEvents();
             this.buildPreviewShowcase();
             document.getElementById('btn-start-sp')?.focus?.();
         }
@@ -830,6 +903,26 @@ class ApexDriftApp {
             });
 
             const playerPosition = sorted.findIndex(v => v.isPlayer) + 1;
+
+            let eventResult = null;
+            if (this.raceType === "EV" && this.playerVehicle) {
+                eventResult = this.localEvents.complete({
+                    position: playerPosition || sorted.length,
+                    driftPoints: this.playerVehicle.driftScore || 0,
+                    bestLapTime: this.playerVehicle.bestCleanLapTime,
+                    cleanLaps: this.playerVehicle.cleanLaps || 0,
+                    hitsLanded: this.playerVehicle.hitsLanded || 0,
+                    maxSpeedKmh: this.playerVehicle.maxSpeedKmh || 0
+                }, this.eventReferenceLap);
+                this.eventResult = eventResult;
+                if (eventResult.firstClear) {
+                    this.profile.data.xp += eventResult.reward.xp;
+                    this.profile.data.credits += eventResult.reward.credits;
+                    this.profile.save();
+                }
+                this.renderLocalEvents();
+            }
+
             const reward = this.profile.recordRace({
                 position: playerPosition || sorted.length,
                 driftPoints: this.playerVehicle ? this.playerVehicle.driftScore : 0,
@@ -847,6 +940,24 @@ class ApexDriftApp {
                     (reward.leveledUp ? 'LEVEL UP! Your driver rank has increased.' : 'Rewards saved to your driver profile.') + '</p>';
             }
             this.refreshProfileUI();
+
+            const eventResultEl = document.getElementById("podium-event-result");
+            if (eventResultEl) {
+                if (eventResult) {
+                    const heading = eventResult.passed ? "EVENT CLEARED" : "EVENT NOT CLEARED";
+                    let detail = eventResult.event.objective;
+                    if (eventResult.firstClear) {
+                        detail = "First-clear bonus · +" + eventResult.reward.xp + " XP · +" + eventResult.reward.credits + " credits";
+                    } else if (eventResult.passed) {
+                        detail = "Challenge cleared again. First-clear rewards have already been claimed.";
+                    }
+                    eventResultEl.classList.remove("hidden");
+                    eventResultEl.innerHTML = '<div class="local-event-result ' + (eventResult.passed ? "is-win" : "is-loss") + '"><strong>' + heading + ' · ' + eventResult.event.name + '</strong><span>' + detail + '</span></div>';
+                } else {
+                    eventResultEl.classList.add("hidden");
+                    eventResultEl.innerHTML = "";
+                }
+            }
             const achievementEl = document.getElementById('podium-achievements');
             if (achievementEl) {
                 achievementEl.innerHTML = unlockedAchievements.map(item =>
@@ -928,6 +1039,8 @@ class ApexDriftApp {
             if (isFinite(bestDisplay)) {
                 document.getElementById('hud-best-lap').textContent = this.formatTime(bestDisplay);
             }
+
+            this.updateLocalEventHUD();
 
             // Draw Minimap
             this.renderMinimap();
