@@ -1247,3 +1247,218 @@ body.boosting::after {
 .hidden {
   display: none !important;
 }
+
+
+/* Responsive collision fixes: keep every fixed UI layer inside its viewport. */
+#global-controls {
+  z-index: 90;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: min(420px, calc(100vw - 24px));
+}
+#ui-main-menu {
+  z-index: 30;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+#ui-main-menu > .grid {
+  min-width: 0;
+}
+#ui-main-menu > .grid > .glass-panel {
+  min-width: 0;
+}
+#ui-race-hud {
+  z-index: 20;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: clamp(10px, 1.8vw, 24px);
+}
+#ui-race-hud > div:first-child {
+  min-width: 0;
+  flex-wrap: wrap;
+  padding-right: clamp(0px, 12vw, 150px);
+}
+#ui-race-hud > div:first-child > * {
+  min-width: 0;
+}
+#ui-race-hud > div:last-child {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "map weapon speed" "touch touch touch";
+  align-items: end;
+  gap: 10px;
+}
+#ui-race-hud > div:last-child > .glass-panel:first-child { grid-area: map; }
+#hud-weapon-panel { grid-area: weapon; justify-self: center; min-width: 0; }
+#ui-race-hud .touch-controls { grid-area: touch; min-width: 0; justify-content: center; flex-wrap: wrap; }
+#ui-race-hud > div:last-child > .glass-panel:last-child { grid-area: speed; min-width: 0; }
+#ui-race-hud .glass-panel { max-width: 100%; }
+#ui-podium, #ui-mp-lobby, #ui-pause, #ui-career, #ui-tutorial {
+  z-index: 100;
+  min-width: 0;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+#ui-podium, #ui-mp-lobby, #ui-pause {
+  overflow-y: auto;
+  align-items: flex-start;
+}
+#ui-podium > div, #ui-mp-lobby > div, #ui-pause .pause-modal {
+  width: min(100%, 680px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  margin: auto;
+}
+#toast-box { z-index: 120; width: min( calc(100vw - 24px), 520px ); }
+#toast-text { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+
+@media (max-width: 900px) {
+  #ui-main-menu > .grid {
+    width: 100%;
+    max-width: 720px;
+    max-height: none;
+    margin: 0 auto;
+  }
+  #ui-main-menu > .grid > .glass-panel,
+  #ui-main-menu > .grid > .glass-panel:first-child,
+  #ui-main-menu > .grid > .glass-panel:last-child {
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    overflow: visible;
+  }
+}
+@media (max-width: 640px) {
+  #global-controls {
+    top: 8px;
+    right: 8px;
+    gap: 5px;
+    max-width: calc(100vw - 16px);
+  }
+  #global-controls > * {
+    min-height: 34px;
+    padding: 7px 9px;
+    font-size: 10px;
+  }
+  #ui-main-menu {
+    padding: 12px;
+    padding-top: 58px;
+    gap: 12px;
+  }
+  #ui-main-menu > .pointer-events-auto:first-child {
+    padding-right: 0;
+    padding-top: 0;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  #driver-profile-controls {
+    width: 100%;
+    max-width: 100%;
+    margin-top: 4px;
+    align-self: stretch;
+    flex-wrap: wrap;
+  }
+  #driver-profile-controls > div {
+    min-width: 0;
+    flex: 1 1 150px;
+  }
+  #driver-profile-controls input {
+    width: 100%;
+    max-width: 100%;
+  }
+  #ui-main-menu > .grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px;
+  }
+  #ui-main-menu > .grid > .glass-panel {
+    padding: 13px;
+  }
+  #ui-race-hud {
+    padding: 8px;
+  }
+  #ui-race-hud > div:first-child {
+    padding-right: 0;
+    gap: 7px;
+  }
+  #ui-race-hud > div:first-child > div:last-child {
+    flex: 1 1 100%;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+  }
+  #ui-race-hud > div:first-child .glass-panel {
+    padding: 8px 10px;
+  }
+  #ui-race-hud > div:last-child {
+    grid-template-columns: minmax(72px, auto) minmax(0, 1fr) minmax(112px, auto);
+    grid-template-areas: "map weapon speed" "touch touch touch";
+    gap: 7px;
+  }
+  #minimap-canvas {
+    width: 76px;
+    height: 76px;
+  }
+  #hud-weapon-panel {
+    padding: 7px;
+    gap: 5px;
+  }
+  #hud-weapon-name { overflow-wrap: anywhere; }
+  #btn-use-weapon { padding: 7px 9px; }
+  #ui-race-hud .touch-controls {
+    display: flex;
+    gap: 5px;
+    padding-bottom: max(2px, env(safe-area-inset-bottom));
+  }
+  #ui-race-hud .touch-controls button {
+    flex: 1 1 68px;
+    min-width: 0;
+    height: 42px;
+    padding: 7px 8px;
+    font-size: 10px;
+  }
+  #ui-race-hud > div:last-child > .glass-panel:last-child {
+    min-width: 0;
+    padding: 8px 10px;
+  }
+  #hud-speed { font-size: clamp(30px, 8vw, 42px); }
+  #ui-podium, #ui-mp-lobby, #ui-pause {
+    padding: 12px;
+  }
+  #ui-podium > div, #ui-mp-lobby > div, #ui-pause .pause-modal {
+    max-height: calc(100dvh - 24px);
+    padding: 18px;
+  }
+}
+@media (max-width: 390px) {
+  #ui-race-hud > div:last-child {
+    grid-template-columns: 64px minmax(0, 1fr) 104px;
+    gap: 5px;
+  }
+  #minimap-canvas { width: 62px; height: 62px; }
+  #hud-weapon-panel { padding: 5px; }
+  #hud-weapon-name { font-size: 9px; }
+  #btn-use-weapon { font-size: 8px; padding: 6px; }
+  #ui-race-hud .touch-controls { gap: 4px; }
+  #ui-race-hud .touch-controls button {
+    flex-basis: 58px;
+    height: 38px;
+    padding: 6px;
+    font-size: 9px;
+  }
+  #ui-race-hud > div:last-child > .glass-panel:last-child { padding: 7px; }
+  #hud-speed { font-size: 30px; }
+}
+@media (max-height: 620px) and (min-width: 641px) {
+  #ui-main-menu { justify-content: flex-start; gap: 10px; }
+  #ui-main-menu > .grid { max-height: none; }
+  #ui-main-menu > .grid > .glass-panel { max-height: none; }
+  #ui-race-hud > div:last-child { gap: 6px; }
+  #minimap-canvas { width: 82px; height: 82px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ui-main-menu, #ui-race-hud, .career-modal, .pause-modal { scroll-behavior: auto; }
+}
