@@ -1241,3 +1241,9 @@ body.boosting::after {
 @media (prefers-reduced-motion: reduce) {
   #game-canvas, #ui-main-menu, .glass-panel, button { transition:none !important; }
 }
+
+
+/* Keep screen visibility reliable even if the utility CSS CDN is unavailable. */
+.hidden {
+  display: none !important;
+}
