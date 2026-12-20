@@ -36,7 +36,9 @@ class ApexDriftApp {
             this.lastGamepadId = null;
             this.selectedTrackId = getLocalStorageItem("apex_track") || "neon-coast";
             if (!TRACK_CATALOG.some(track => track.id === this.selectedTrackId)) this.selectedTrackId = "neon-coast";
-            this.mode = 'MENU'; // MENU | COUNTDOWN | RACING | PAUSED | PODIUM
+            this.mode = 'MENU'; // MENU | COUNTDOWN | RACING | FREE_DRIVE | PAUSED | PODIUM
+            this.cameraMode = 'CHASE';
+            this.weatherMode = 'CLEAR';
             this.raceType = 'SP'; // SP | TT | MP
             this.vehicles = [];
             this.playerVehicle = null;
@@ -344,6 +346,10 @@ class ApexDriftApp {
             const weaponButton = document.getElementById('btn-use-weapon');
             if (weaponButton) weaponButton.onclick = () => { if (this.mode === 'RACING' && this.playerVehicle && this.powerUps) { const weapon = this.playerVehicle.weapon; if (this.powerUps.activate(this.playerVehicle, this.vehicles) && weapon) this.sound.playWeapon(weapon); } };
 
+            // Free-drive mode uses the selected environment without AI opponents or lap limits.
+            const freeDriveButton = document.getElementById('btn-free-drive');
+            if (freeDriveButton) freeDriveButton.onclick = () => { this.sound.init(); this.startFreeDrive(); };
+
             // Single Player & Time Trial Launchers
             document.getElementById('btn-start-sp').onclick = () => {
                 this.sound.init();
@@ -614,8 +620,8 @@ class ApexDriftApp {
                     else heldKeys.delete(code);
                     refreshAction(action);
                 }
-                if (state && code === 'KeyF' && this.mode === 'RACING' && this.playerVehicle && this.powerUps) { const weapon = this.playerVehicle.weapon; if (this.powerUps.activate(this.playerVehicle, this.vehicles) && weapon) this.sound.playWeapon(weapon); }
-                if (state && code === 'KeyR' && this.mode === 'RACING' && this.playerVehicle) {
+                if (state && code === 'KeyF' && ['RACING', 'FREE_DRIVE'].includes(this.mode) && this.playerVehicle && this.powerUps) { const weapon = this.playerVehicle.weapon; if (this.powerUps.activate(this.playerVehicle, this.vehicles) && weapon) this.sound.playWeapon(weapon); }
+                if (state && code === 'KeyR' && ['RACING', 'FREE_DRIVE'].includes(this.mode) && this.playerVehicle) {
                     this.playerVehicle.resetToTrack();
                     this.showToast('Car repositioned onto track');
                 }
@@ -624,10 +630,12 @@ class ApexDriftApp {
             window.addEventListener('keydown', e => {
                 if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
                 if (e.code === 'KeyF') e.preventDefault();
-                if ((e.code === 'Escape' || e.code === 'KeyP') && ['RACING', 'PAUSED'].includes(this.mode)) { e.preventDefault(); this.togglePause(); return; }
+                if ((e.code === 'Escape' || e.code === 'KeyP') && ['RACING', 'FREE_DRIVE', 'PAUSED'].includes(this.mode)) { e.preventDefault(); this.togglePause(); return; }
                 if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
                     e.preventDefault();
                 }
+                if (e.code === 'KeyV' && this.mode === 'FREE_DRIVE') { this.cycleCameraMode(); e.preventDefault(); return; }
+                if (e.code === 'KeyH' && this.mode === 'FREE_DRIVE') { this.cycleWeatherMode(); e.preventDefault(); return; }
                 setKey(e.code, true);
             });
             window.addEventListener('keyup', e => setKey(e.code, false));
@@ -692,11 +700,11 @@ class ApexDriftApp {
             this.lastGamepadId = state.id;
             this.gamepadActions = state.actions;
 
-            if (state.pressed.pause && ['RACING', 'COUNTDOWN', 'PAUSED'].includes(this.mode)) {
+            if (state.pressed.pause && ['RACING', 'COUNTDOWN', 'FREE_DRIVE', 'PAUSED'].includes(this.mode)) {
                 this.togglePause();
                 return;
             }
-            if (this.mode !== 'RACING') return;
+            if (!['RACING', 'FREE_DRIVE'].includes(this.mode)) return;
             if (state.pressed.fire && this.playerVehicle && this.powerUps) { const weapon = this.playerVehicle.weapon; if (this.powerUps.activate(this.playerVehicle, this.vehicles) && weapon) this.sound.playWeapon(weapon); }
             if (state.pressed.reset && this.playerVehicle) {
                 this.playerVehicle.resetToTrack();
@@ -746,7 +754,7 @@ class ApexDriftApp {
         }
 
         togglePause() {
-            if (this.mode === 'RACING' || this.mode === 'COUNTDOWN') {
+            if (this.mode === 'RACING' || this.mode === 'COUNTDOWN' || this.mode === 'FREE_DRIVE') {
                 this.modeBeforePause = this.mode;
                 if (this.mode === 'COUNTDOWN' && this.countdownTimer) {
                     clearTimeout(this.countdownTimer);
@@ -766,7 +774,7 @@ class ApexDriftApp {
         resumeRace() {
             if (this.mode !== 'PAUSED') return;
             if (this.modeBeforePause === 'COUNTDOWN') this.runCountdown(true);
-            else this.mode = 'RACING';
+            else this.mode = this.modeBeforePause === 'FREE_DRIVE' ? 'FREE_DRIVE' : 'RACING';
             document.getElementById('ui-pause').classList.add('hidden');
             this.dialogFocus.closeIfOpen({ restoreFocus: false });
             document.getElementById('btn-pause-race')?.classList.remove('hidden');
@@ -862,7 +870,53 @@ class ApexDriftApp {
                 ? this.formatTime(this.personalBestLap)
                 : '--:--.--';
 
+            if (type === 'FREE') {
+                this.mode = 'FREE_DRIVE';
+                document.getElementById('hud-countdown').classList.add('hidden');
+                document.getElementById('hud-free-drive')?.classList.remove('hidden');
+                document.getElementById('free-drive-tools')?.classList.remove('hidden');
+                document.getElementById('hud-pos-box')?.classList.add('hidden');
+                document.getElementById('hud-lap')?.closest('.glass-panel')?.classList.add('hidden');
+                document.getElementById('hud-event-panel')?.classList.add('hidden');
+                this.showToast('Free drive ready. Explore the environment.');
+                return;
+            }
+            document.getElementById('hud-free-drive')?.classList.add('hidden');
+            document.getElementById('free-drive-tools')?.classList.add('hidden');
+            document.getElementById('hud-pos-box')?.classList.remove('hidden');
+            document.getElementById('hud-lap')?.closest('.glass-panel')?.classList.remove('hidden');
             this.runCountdown();
+        }
+
+        startFreeDrive() {
+            this.returnToMenu();
+            this.startRace('FREE');
+        }
+
+        cycleCameraMode() {
+            this.cameraMode = this.cameraMode === 'CHASE' ? 'HOOD' : 'CHASE';
+            const label = this.cameraMode === 'HOOD' ? 'HOOD VIEW' : 'CHASE VIEW';
+            const button = document.getElementById('btn-camera-mode');
+            if (button) button.textContent = label;
+            this.showToast(label + ' selected');
+        }
+
+        cycleWeatherMode() {
+            const modes = ['CLEAR', 'SUNSET', 'FOG'];
+            this.weatherMode = modes[(modes.indexOf(this.weatherMode) + 1) % modes.length];
+            const settings = {
+                CLEAR: { sky: 0x7894a1, fog: 0x9aabb0, density: 0.0008, sun: 2.45, exposure: 1.28 },
+                SUNSET: { sky: 0x8a5c56, fog: 0xc18b70, density: 0.0011, sun: 1.55, exposure: 1.12 },
+                FOG: { sky: 0x89979b, fog: 0x89979b, density: 0.0022, sun: 0.9, exposure: 0.92 }
+            }[this.weatherMode];
+            this.scene.background.setHex(settings.sky);
+            this.scene.fog.color.setHex(settings.fog);
+            this.scene.fog.density = settings.density;
+            if (this.sunLight) this.sunLight.intensity = settings.sun;
+            this.renderer.toneMappingExposure = settings.exposure;
+            const button = document.getElementById('btn-weather-mode');
+            if (button) button.textContent = this.weatherMode;
+            this.showToast(this.weatherMode + ' conditions');
         }
 
         runCountdown(resume = false) {
@@ -1219,6 +1273,16 @@ class ApexDriftApp {
             if (!this.playerVehicle) return;
             const vehicle = this.playerVehicle;
             const speed = Math.abs(vehicle.speed);
+            if (this.mode === 'FREE_DRIVE' && this.cameraMode === 'HOOD') {
+                const forward = new THREE.Vector3(Math.sin(vehicle.heading), 0, Math.cos(vehicle.heading));
+                const right = new THREE.Vector3(Math.cos(vehicle.heading), 0, -Math.sin(vehicle.heading));
+                const hoodPosition = vehicle.position.clone().addScaledVector(forward, 1.25).add(new THREE.Vector3(0, 1.55, 0)).addScaledVector(right, 0.08);
+                const hoodTarget = vehicle.position.clone().addScaledVector(forward, 34).add(new THREE.Vector3(0, 1.4, 0));
+                this.camera.position.lerp(hoodPosition, Math.min(1, dt * 8));
+                this.camera.lookAt(hoodTarget);
+                this.camera.rotation.z = THREE.MathUtils.lerp(this.camera.rotation.z, 0, dt * 7);
+                return;
+            }
             const speedRatio = THREE.MathUtils.clamp(speed / Math.max(1, vehicle.carSpec.maxSpeed), 0, 1.25);
             const boosting = vehicle.boostTimer > 0;
             const drifting = vehicle.isDrifting;
@@ -1287,11 +1351,12 @@ class ApexDriftApp {
             }
 
             const activeRace = this.mode === 'RACING';
+            const freeDrive = this.mode === 'FREE_DRIVE';
             if (this.mode !== 'PAUSED') {
                 if (this.powerUps && activeRace) this.powerUps.update(dt, this.vehicles, this.raceClock);
                 const frameInput = mergeActionState(this.input, this.gamepadActions);
                 for (const v of this.vehicles) {
-                    v.update(dt, frameInput, this.vehicles, activeRace, this.raceClock, this.sound);
+                    v.update(dt, frameInput, this.vehicles, activeRace, this.raceClock, this.sound, freeDrive);
                 }
                 resolveVehicleCollisions(this.vehicles, () => this.sound.playBump());
                 for (const v of this.vehicles) v.syncMeshTransform(0);
@@ -1307,7 +1372,7 @@ class ApexDriftApp {
             }
 
             // Engine & tire screech sound synthesis
-            if (this.playerVehicle && (this.mode === 'RACING' || this.mode === 'COUNTDOWN')) {
+            if (this.playerVehicle && (this.mode === 'RACING' || this.mode === 'COUNTDOWN' || this.mode === 'FREE_DRIVE')) {
                 const speedRatio = this.playerVehicle.speed / this.playerVehicle.carSpec.maxSpeed;
                 this.sound.updateVehicleAudio(speedRatio, this.playerVehicle.isDrifting, true);
                 this.updateHUD();
