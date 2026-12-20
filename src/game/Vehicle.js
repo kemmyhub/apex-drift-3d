@@ -436,12 +436,12 @@ class Vehicle {
                 }
                 const forward = new THREE.Vector3(Math.sin(this.heading), 0, Math.cos(this.heading));
                 this.speed = this.velocity.dot(forward);
-                if (this.isPlayer && penetration > 0.2 && Math.abs(outwardSpeed) > 8) {
+                if (this.isPlayer && penetration > 0.2) {
                     if (this.collisionCooldown <= 0) {
                         this.collisionCount = (this.collisionCount || 0) + 1;
                         this.collisionCooldown = 0.7;
                     }
-                    sound.playBump();
+                    if (Math.abs(outwardSpeed) > 8) sound.playBump();
                 }
             }
 
