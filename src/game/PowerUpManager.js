@@ -148,6 +148,7 @@ class PowerUpManager {
   }
 
   hit(target, attacker) {
+    if (attacker?.isPlayer) attacker.hitsLanded = (attacker.hitsLanded || 0) + 1;
     target.stunTimer = Math.max(target.stunTimer || 0, 1.65);
     target.speed *= 0.48;
     target.velocity.multiplyScalar(0.45);
